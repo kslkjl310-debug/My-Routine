@@ -485,6 +485,7 @@
       <div class="qtext" id="mock-question"></div>
       <div id="mock-phase" style="color: var(--text-secondary); font-size: 13.5px;"></div>
       <div id="mock-transcript" class="transcript"></div>
+      <textarea id="mock-typed" class="hidden" rows="5" style="margin-top:8px" placeholder="영어로 답변을 입력하세요…"></textarea>
       <div class="row" style="margin-top: 12px;">
         <button class="btn rec" id="mock-stop">⏹ 답변 끝내기 (다음 질문)</button>
         <button class="btn danger" id="mock-abort">모의고사 중단</button>
@@ -2404,6 +2405,7 @@ function switchTyping(on) {
   $("pr-mode-toggle").textContent = on ? "🎤 음성으로 전환" : "⌨️ 타이핑으로 전환";
 }
 $("pr-mode-toggle").addEventListener("click", () => switchTyping(!prTyping));
+if (!SR) { switchTyping(true); $("pr-mode-toggle").classList.add("hidden"); } // 음성 인식이 없는 환경(인터넷 없는 PC 등)은 처음부터 타이핑으로
 $("pr-clear").addEventListener("click", () => { setTranscript("", ""); $("pr-typed").value = ""; $("pr-result").classList.add("hidden"); resetPrTimer(); buildMask(); });
 $("pr-score").addEventListener("click", () => {
   const qu = currentQ();
@@ -2451,7 +2453,8 @@ function mockStartAnswer() {
   const m = state.mock; if (!m) return;
   m.remain = m.t;
   m.finalText = "";
-  $("mock-phase").innerHTML = SR ? '<span class="recdot"></span>지금 답변하세요!' : "⌨️ 이 브라우저는 음성 인식이 안 돼요 — 시간이 끝나면 다음으로 넘어가요.";
+  $("mock-phase").innerHTML = SR ? '<span class="recdot"></span>지금 답변하세요!' : "⌨️ 영어로 답을 입력하세요 — 시간이 끝나거나 '답변 끝내기'를 누르면 다음으로 넘어가요.";
+  if (!SR) { const mt = $("mock-typed"); mt.value = ""; mt.classList.remove("hidden"); $("mock-transcript").classList.add("hidden"); setTimeout(() => { try { mt.focus(); } catch (e) {} }, 50); }
   if (SR) {
     m.rec = makeRecognizer(
       (f, i) => { m.finalText = f; $("mock-transcript").innerHTML = esc(f) + `<span class="interim">${esc(i)}</span>`; },
@@ -2475,7 +2478,8 @@ function mockEndAnswer() {
   // 약간 기다렸다가 최종 텍스트 수집
   setTimeout(() => {
     const qu = m.order[m.idx];
-    const spoken = (m.rec ? m.rec.getFinal() : m.finalText || "").trim();
+    const spoken = (m.rec ? m.rec.getFinal() : (SR ? m.finalText : $("mock-typed").value) || "").trim();
+    $("mock-typed").classList.add("hidden"); $("mock-transcript").classList.remove("hidden");
     const score = spoken ? scoreAnswer(qu.a, spoken) : { coverage: 0, marked: [], missedSents: [], totalKeywords: 0, hitKeywords: 0, spokenWordCount: 0 };
     m.results.push({ qu, spoken, score });
     state.history.push({ qid: qu.id, ts: Date.now(), score: score.coverage, mode: "mock" });

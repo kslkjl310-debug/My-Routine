@@ -1,0 +1,12 @@
+# GitHub(공개 저장소)에 올리지 않는 것: 개인 데이터, 보관본, 다른 세션 작업 메모
+버전보관/
+art/
+OPIc오프라인/
+dapdapnote/
+.claude/
+*-불러오기.json
+작업정리-My Tools.md
+node_modules/
+_t/
+desktop.ini
+opic-offline/

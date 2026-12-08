@@ -1,0 +1,50 @@
+# My Tools (루틴 관리 앱) — 작업 규칙
+
+개인용 PWA. 이 저장소의 `main` 브랜치가 그대로 GitHub Pages로 서빙된다.
+- 사이트: https://kslkjl310-debug.github.io/My-Routine/
+- `main`에 push하면 1~2분 뒤 사이트에 반영되고, 폰·PC 앱(서비스 워커가 네트워크 먼저)은 다시 열면 새 버전을 받는다.
+- 사용자는 개발자가 아니다. **한국어 해요체, 쉬운 말**로 설명한다. 코드 용어 대신 화면에서 보이는 말로.
+- 사용자는 폰에서 "이거 고쳐 줘"라고 하고 바로 반영되길 원한다. 수동 업로드 안내는 하지 않는다.
+
+## 수정할 때마다 (꼭)
+1. 코드를 고친다(아래 "파일 지도"에서 고칠 곳 확인).
+2. `version.js`의 `APP_CHANGELOG` **맨 위**에 항목을 추가한다:
+   `{ ver, date:'YYYY-MM-DD', kind, tools:[도구 이름], notes:[사용자가 보는 말, 해요체], files:[바뀐 파일] }`
+   - 작은 수정(기능 하나, 화면 일부, 버그): 뒤 숫자 +1 (7.3 → 7.4), `kind:'minor'`
+   - 큰 수정(새 도구, 화면 구조 개편, 저장 데이터 형식 변경): 앞 숫자 +1, 뒤 0 (7.4 → 8.0), `kind:'major'`
+   - 애매하면 작은 수정. `APP_VERSION`은 맨 위 항목에서 자동으로 정해진다. 버전이 바뀌어야 `sw.js`의 보관본 이름이 바뀌어 폰에 새 파일이 들어간다.
+3. `node tools/make-changelog.js` 로 CHANGELOG.md를 다시 만든다.
+4. 커밋해서 `main`에 반영한다. 커밋 메시지 첫 줄: `v7.4 습관 루틴: 무엇을 바꿨는지`.
+   - `main`에 바로 push할 수 없는 환경이면 PR을 만들고, 사용자에게 "GitHub 앱에서 Merge 버튼을 눌러 주세요"라고 안내한다.
+5. 1~2분 뒤 `curl -s https://kslkjl310-debug.github.io/My-Routine/version.js | head -12`로 새 버전이 보이는지 확인하고, 사용자에게 새 버전 번호와 바뀐 내용을 알린다. "앱을 완전히 닫았다 다시 열면 위쪽에 vX.Y가 보여요."
+
+## 파일 지도
+**만들어지는 파일 — 직접 고치지 말 것.** `tools/*.body.html`을 고친 뒤 빌드한다.
+| 결과 파일 | 원본 | 빌드 |
+|---|---|---|
+| bible.html | tools/bible.body.html | `node tools/make-bible.js` |
+| prayer.html | tools/prayer.body.html | `node tools/make-prayer.js` |
+| reading.html | tools/reading.body.html | `node tools/make-reading.js` |
+| verse.html | tools/verse.body.html | `node tools/make-verse.js` |
+| running.html | tools/running.body.html (+ ocr2.js, coach-qa.js) | `node tools/make-running.js` |
+| training.html | tools/training.body.html | `node tools/make-training.js` |
+| binder.html | tools/binder.body.html | `node tools/make-binder.js` |
+모두 `tools/shim.js`(허브 연결 코드)를 `/*SHIM*/` 자리에 끼워 넣는다. shim.js를 고치면 위 7개를 전부 다시 빌드한다.
+
+**직접 고치는 파일:** `index.html`(허브), `routine.html`(습관 루틴), `planner.html`, `opic.html`, `budget.html`, `dapdap.html`(답답노트), `backend.js`, `sw.js`, `ios.css`, `version.js`.
+
+**`elec/`(전기기사 필기):** 사용자 PC의 별도 프로젝트(`문서\전기기사앱\app`)를 복사해 둔 것. 여기서 고치면 다음에 PC에서 덮어쓸 수 있으니, 고쳐야 하면 사용자에게 먼저 알린다. `elec/`는 반드시 폴더째 유지(파일을 맨 위로 꺼내면 허브 index.html이 덮여 앱 전체가 고장 난다).
+
+## 구조 메모
+- 허브 `index.html`: `TOOLS`(도구 목록: cat = 'main' 또는 영역 id work/grow/health/home/faith, ic·c1·c2 아이콘 이모지·그라데이션, short 아이콘 이름)와 `AREAS`(5개 영역)가 한 곳. 도구는 iframe으로 열고 저장은 허브가 postMessage로 중계한다. 폰 아래 탭/PC 왼쪽 탭: 바인더·습관·앱.
+- 새 도구를 넣으면: `TOOLS`에 추가, `sw.js`의 `CORE` 목록에 파일 추가, 화면 첫 줄 `<html lang="ko" data-ios="a|b|p|o|g">` + `</head>` 앞 `<link rel="stylesheet" href="ios.css">`.
+- `ios.css` 계열: a=bible·prayer·verse·reading·running·training, b=binder·routine, p=planner, o=opic, g=budget. b/p/o는 다크 지원 — 라이트 덮어쓰기는 `@media (prefers-color-scheme: light)` + `:not([data-theme="dark"])` 안에만.
+- `.main`은 허브 레이아웃 클래스라 다른 요소에 class "main"을 쓰지 않는다.
+- `firebase-config.js`의 값은 공개해도 되는 웹 설정이다(보안은 firestore.rules). 그래도 새 비밀값(API 키 등)은 절대 넣지 않는다.
+
+## 확인(미리보기)
+- `node tools/static.js` → http://localhost:5185/ (GitHub Pages와 같은 정적 서빙).
+- 허브는 로그인 화면이 먼저 뜬다. 브라우저 콘솔에서 `startLocal()`로 이 기기 전용 모드로 들어가 확인하고, 끝나면 `Backend.setMode(null)`.
+
+## 공개 저장소 주의
+이 저장소는 공개다. 개인 기록(러닝 기록·말씀 암송·답답노트 불러오기 JSON 등), 개인 메모, 보관본은 올리지 않는다(`.gitignore` 참고). 커밋 전에 `git status`로 올라가는 파일을 확인한다.

@@ -8,7 +8,10 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | `index.html` | 왼쪽 영역 메뉴, 하단 탭, 로그인 화면. 도구들을 한 화면에 담아요 |
-| `routine.html` `bible.html` `reading.html` `running.html` `planner.html` `opic.html` `budget.html` | 각 도구 |
+| `routine.html` `bible.html` `reading.html` `running.html` `planner.html` `opic.html` `budget.html` `dapdap.html` | 각 도구 |
+| `elec/` | 전기기사 필기 (화면만. 문제 파일은 **GitHub에 올리지 마세요**) |
+| `ai-config.js` | **내가 채울 파일.** 답답노트의 영어 만들기 서버 주소 |
+| `dapdapnote/` | 답답노트 서버 함수(`server/`)와 설정 방법. 내 기록 파일이 들어 있으니 **GitHub에 올리지 마세요** |
 | `backend.js` | 저장소. 로그인하면 Firebase에, 아니면 이 기기에 저장해요 |
 | `firebase-config.js` | **내가 채울 파일.** Firebase 설정값을 넣어요 |
 | `firestore.rules` | 데이터 보호 규칙. Firebase에 붙여 넣어요 |

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1f4e8c">
+  <title>전기기사 필기 CBT</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="top">
+    <a href="#today" class="brand">전기기사 CBT</a>
+    <span id="dday"></span>
+    <span id="sync" class="chip"></span>
+  </header>
+  <main id="view"><p class="muted">불러오는 중…</p></main>
+  <nav id="nav">
+    <a href="#today" data-r="today"><b>🏠</b>오늘</a>
+    <a href="#solve" data-r="solve"><b>✏️</b>풀이</a>
+    <a href="#mock" data-r="mock"><b>📝</b>모의고사</a>
+    <a href="#wrong" data-r="wrong"><b>❌</b>오답노트</a>
+    <a href="#stats" data-r="stats"><b>📊</b>통계</a>
+    <a href="#settings" data-r="settings"><b>⚙️</b>설정</a>
+  </nav>
+  <div id="toast"></div>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

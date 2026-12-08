@@ -118,6 +118,8 @@
   .hm-card.lite b{font-size:17px;} .hm-card.lite small{color:var(--ios-gray);opacity:1;}
   .hm-card.lite .ai{width:38px;height:38px;border-radius:10px;font-size:20px;background:linear-gradient(160deg,var(--c1),var(--c2));}
   .home-sec h2{font:600 13px var(--font);color:#6d6d72;margin:0 6px 7px;display:flex;align-items:center;gap:6px;}
+  .app .l i,.home-key i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--c);margin-right:4px;vertical-align:2px;}
+  .home-key{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font:500 11.5px var(--font);color:#8e8e93;margin:-8px 4px 20px;}
   .home-sec h2 i{width:8px;height:8px;border-radius:50%;background:var(--c);}
   .home-grid{background:#fff;border-radius:20px;padding:16px 6px 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 2px;margin-bottom:20px;}
   .app{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;cursor:pointer;padding:0;font:500 11.5px var(--font);color:#1c1c1e;-webkit-tap-highlight-color:transparent;}
@@ -133,9 +135,27 @@
   .home-note{font-size:12px;line-height:1.55;color:var(--ios-gray);margin:0 8px;}
 
   /* ---- 아래 탭 막대 (폰) — 바인더 · 습관 · 앱 세 칸 ---- */
-  .tabbar{display:none;}
+  .side{display:none !important;}
+  .tab{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 0 2px;border:none;background:none;
+    color:var(--ios-gray);font:500 10.5px var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .tab svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+  .tab .on{display:none;} .tab.active .on{display:inline;} .tab.active .off{display:none;}
+  .tab.active{color:var(--ios-blue);font-weight:600;}
+  @media (min-width:821px){
+    /* PC도 폰과 같은 틀: 위 제목줄 + 왼쪽 바인더·습관·앱 탭 + 화면 */
+    .main{display:grid;grid-template-columns:84px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);}
+    .topbar{grid-column:1 / -1;grid-row:1;}
+    .tabbar{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:6px;padding:14px 8px;background:#f2f2f7;border-right:.5px solid var(--ios-sep);}
+    .frame-wrap{grid-column:2;grid-row:2;}
+    .tab{flex:none;padding:10px 0 8px;border-radius:14px;font-size:12px;gap:4px;}
+    .tab:hover{background:#e5e5ea;}
+    .tab.active{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08);}
+    .tab svg{width:28px;height:28px;}
+    .home-in{max-width:760px;}
+    .home-grid{grid-template-columns:repeat(6,minmax(0,1fr));}
+    .home h1{margin-top:12px;}
+  }
   @media (max-width:820px){
-    .side{display:none;}
     .topbar{display:grid;grid-template-columns:1fr auto 1fr;padding:0 10px;min-height:44px;gap:6px;}
     .topbar .back{grid-column:1;justify-self:start;}
     .crumb{grid-column:2;text-align:center;font-size:16px;max-width:58vw;}
@@ -146,13 +166,7 @@
     .conn{font-size:10.5px;padding:3px 8px;}
     .tabbar{display:flex;flex-shrink:0;background:rgba(249,249,251,.94);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
       border-top:.5px solid var(--ios-sep);padding:5px max(10px,env(safe-area-inset-right,0px)) calc(3px + env(safe-area-inset-bottom, 0px)) max(10px,env(safe-area-inset-left,0px));}
-    .tab{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 0 2px;border:none;background:none;
-      color:var(--ios-gray);font:500 10.5px var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent;}
-    .tab svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
-    .tab .on{display:none;} .tab.active .on{display:inline;} .tab.active .off{display:none;}
-    .tab.active{color:var(--ios-blue);font-weight:600;}
   }
-  @media (min-width:821px){ .back{display:none !important;} }
 
   /* ---- 시작 화면: 천로역정 그림이 크게 뜨고 3초 뒤 서서히 사라진다 ---- */
   .splash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#17163a;opacity:1;transition:opacity .6s ease;cursor:pointer;}
@@ -181,7 +195,7 @@
 
 <div class="shell">
   <!-- PC: 영역별로 묶은 사이드바(스크립트가 채운다) -->
-  <aside class="side" aria-label="도구">
+  <aside class="side" aria-label="도구" hidden>
     <div class="side-h"><span class="ai" aria-hidden="true">⌘</span>My Tools</div>
     <div id="sideList"></div>
     <div class="panel-note" id="panelNote"></div>
@@ -262,8 +276,8 @@
     routine: { cat: 'main', name: '습관 루틴', short: '습관', src: 'routine.html', ic: '✅', c1: '#34c759', c2: '#1f9d55' },
     planner: { cat: 'work',   name: '역량 성장 플래너', short: '플래너', src: 'planner.html', ic: '🎯', c1: '#5a8dee', c2: '#2f6bd8' },
     opic:    { cat: 'grow',   name: 'OPIc 스피킹 트레이너', short: 'OPIc', src: 'opic.html', unit: '문장', ic: '🎙️', c1: '#9a74ea', c2: '#6a3fc9' },
-    training:{ cat: 'grow',   name: '영어 훈련 플레이어', short: '영어 훈련', src: 'training.html', unit: '분', ic: '🎧', c1: '#8f6df0', c2: '#5b4bd1' },
     dapdap:  { cat: 'grow',   name: '답답노트', short: '답답노트', src: 'dapdap.html', unit: '개', ic: '🗣️', c1: '#2f8f8b', c2: '#17494b' },
+    elec:    { cat: 'grow',   name: '전기기사 필기', short: '전기기사', src: 'elec/index.html', unit: '문제', ic: '⚡', c1: '#f6b73c', c2: '#d9740c' },
     reading: { cat: 'grow',   name: '독서 체크', short: '독서', src: 'reading.html', unit: '분', ic: '📚', c1: '#a585f0', c2: '#7b52d6' },
     running: { cat: 'health', name: '러닝 관리', short: '러닝', src: 'running.html', unit: 'km', ic: '🏃', c1: '#3cc47c', c2: '#1f8a57' },
     budget:  { cat: 'home',   name: '우리집 가계부', short: '가계부', src: 'budget.html', ic: '🏡', c1: '#f2a33a', c2: '#c27012' },
@@ -304,9 +318,9 @@
         '<button type="button" class="hm-card" data-tool="binder">' + icon('binder') + '<span><b>3P 바인더</b><small>오늘 할 일 · 목표 · 리포트</small></span></button>' +
         '<button type="button" class="hm-card lite" data-tool="routine">' + icon('routine') + '<span><b>습관 루틴</b><small>매일의 습관</small></span></button>' +
       '</div>' +
-      AREAS.map(a => { const ks = areaTools(a.id); if (!ks.length) return '';
-        return '<div class="home-sec"><h2 style="--c:' + a.col + '"><i></i>' + escH(a.name) + '</h2><div class="home-grid">' +
-          ks.map(k => '<button type="button" class="app" data-tool="' + k + '" aria-label="' + escH(TOOLS[k].name) + '">' + icon(k) + '<span class="l">' + escH(TOOLS[k].short) + '</span></button>').join('') + '</div></div>'; }).join('') +
+      '<div class="home-sec"><h2>도구</h2><div class="home-grid">' +
+        AREAS.map(a => areaTools(a.id).map(k => '<button type="button" class="app" data-tool="' + k + '" aria-label="' + escH(TOOLS[k].name) + ' (' + escH(a.name) + ')">' + icon(k) + '<span class="l"><i style="--c:' + a.col + '"></i>' + escH(TOOLS[k].short) + '</span></button>').join('')).join('') +
+      '</div><div class="home-key">' + AREAS.filter(a => areaTools(a.id).length).map(a => '<span><i style="--c:' + a.col + '"></i>' + escH(a.name) + '</span>').join('') + '</div></div>' +
       '<div class="hl">' +
         '<div class="hl-row">계정<span class="v" id="homeWho"></span></div>' +
         '<div class="hl-row">저장<span class="v" id="homeConn"></span></div>' +

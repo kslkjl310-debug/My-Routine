@@ -275,9 +275,10 @@ details.guide ol, details.guide ul { margin: 8px 0 0; padding-left: 20px; font-s
 details.guide li { margin: 4px 0; }
 .dream { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
 .dream + .dream { border-top: 1px solid var(--line); }
-.dream > span:not(.chip) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dream .dtx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dtx, .life button.tx { border: 0; background: none; padding: 4px 0; margin: 0; font: inherit; color: inherit; text-align: left; min-height: 32px; cursor: pointer; }
 .dream .chip { flex: none; }
-.dream.done span { text-decoration: line-through; color: var(--ink2); }
+.dream.done .dtx { text-decoration: line-through; color: var(--ink2); }
 .habits { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .habits span { font-size: 13px; padding: 2px 10px; border-radius: 99px; background: var(--surface2); color: var(--ink2); }
 .habits span.on { background: color-mix(in srgb, var(--ok) 16%, var(--surface)); color: var(--ink); }
@@ -1695,7 +1696,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
       '<label for="f-vision">비전 (5~10년 뒤 모습)</label><textarea id="f-vision" data-bind="vision" rows="3" placeholder="예: 2030년, 영어로 해외 고객과 일하고, 가족과 매년 여행하며, 교회에서 청년부를 섬긴다">' + esc(state.vision) + '</textarea>' +
       '<label for="f-values">핵심 가치 · 원칙</label><textarea id="f-values" data-bind="values" rows="2" placeholder="예: 정직, 성장, 가정 우선">' + esc(state.values) + '</textarea></div>';
     h += '<div class="sec-h"><h2>꿈 목록</h2><span>' + state.dreams.filter(function (d) { return d.done; }).length + '/' + state.dreams.length + ' 이룸</span></div><div class="card">' +
-      (state.dreams.length ? state.dreams.map(function (d) { return '<div class="dream' + (d.done ? ' done' : '') + '" ' + acStyle(d.area || 'work') + '><button type="button" class="tick sq' + (d.done ? ' done' : '') + '" data-a="dr-tick" data-id="' + d.id + '" aria-label="이룸 표시">' + (d.done ? CHECK : '') + '</button><span>' + esc(d.t) + '</span>' + (d.area ? chip(d.area) : '') + '<button type="button" class="btn sm icon ghost" data-a="dr-del" data-id="' + d.id + '" aria-label="삭제">×</button></div>'; }).join('') : '<span class="muted">평생 이루고 싶은 것을 적어 두세요. 연간 목표를 정할 때 여기서 골라요.</span>') +
+      (state.dreams.length ? state.dreams.map(function (d) { return '<div class="dream' + (d.done ? ' done' : '') + '" ' + acStyle(d.area || 'work') + '><button type="button" class="tick sq' + (d.done ? ' done' : '') + '" data-a="dr-tick" data-id="' + d.id + '" aria-label="이룸 표시">' + (d.done ? CHECK : '') + '</button><button type="button" class="dtx" data-a="dr-edit" data-id="' + d.id + '">' + esc(d.t) + '</button>' + (d.area ? chip(d.area) : '') + '<button type="button" class="btn sm icon ghost" data-a="dr-edit" data-id="' + d.id + '" aria-label="꿈 수정">⋯</button></div>'; }).join('') : '<span class="muted">평생 이루고 싶은 것을 적어 두세요. 연간 목표를 정할 때 여기서 골라요.</span>') +
       '<form class="addbar" data-f="dream-add"><input type="text" id="dreamIn" name="t" maxlength="120" placeholder="예: 가족과 유럽 한 달 살기" autocomplete="off"><button type="submit" class="btn">추가</button></form></div>';
     h += lifePlan();
     h += '<div class="sec-h"><h2>영역 이름</h2><span>내 삶에 맞게 바꿀 수 있어요</span></div><div class="card" style="display:grid;gap:8px">' + state.areas.map(function (a, i) { return '<div ' + 'style="--ac:' + esc(areaOf(a.id).col) + ';display:grid;grid-template-columns:44px 1fr;gap:8px"><input class="sel" style="text-align:center" maxlength="2" id="ai-' + i + '" data-areaic="' + i + '" value="' + esc(a.ic) + '" aria-label="아이콘"><input class="sel" maxlength="12" id="an-' + i + '" data-arean="' + i + '" value="' + esc(a.name) + '" aria-label="영역 이름"></div>'; }).join('') + '</div>';
@@ -1740,6 +1741,18 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
       '<div class="base"><div><b>건강</b><small>목표 ' + (health || '없음') + (km ? ' · 이달 러닝 ' + fmt(km) + 'km' : '') + '</small></div><div><b>재정</b><small>' + esc(areaOf('home').name) + ' 목표 ' + (home || '없음') + '</small></div></div>' +
       '<p class="muted" style="margin:4px 0 0">사명·비전·가치(MVC) 위에 목표·시간 관리(실행하고 평가하는 시스템), 기록, 독서의 기둥을 세우고 건강과 재정이 바닥을 받쳐요. 바닥이 무너지면 위의 것도 소용없어요.</p></div>';
   }
+  function areaOptsNone(sel) { return '<option value=""' + (sel ? '' : ' selected') + '>영역 없음</option>' + areaOpts(sel); }
+  function dreamSheet(d) {
+    openSheet('<h3>꿈 수정</h3><form data-f="dream-edit" data-id="' + d.id + '"><label class="field"><span>내용</span><input type="text" name="t" maxlength="120" required value="' + esc(d.t) + '"></label>' +
+      '<label class="field"><span>영역</span><select name="area">' + areaOptsNone(d.area) + '</select></label>' +
+      '<div class="acts"><button type="submit" class="btn primary grow">저장</button><button type="button" class="btn" data-a="sheet-close">닫기</button><button type="button" class="btn danger" data-a="dr-del" data-id="' + d.id + '">삭제</button></div></form>');
+  }
+  function lifeSheet(x) {
+    openSheet('<h3>평생 계획 수정</h3><form data-f="life-edit" data-id="' + x.id + '"><label class="field"><span>연도 또는 나이(만)</span><input type="text" name="y" inputmode="numeric" maxlength="4" required value="' + x.y + '"></label>' +
+      '<label class="field"><span>내용</span><input type="text" name="t" maxlength="120" required value="' + esc(x.t) + '"></label>' +
+      '<label class="field"><span>영역</span><select name="area">' + areaOptsNone(x.area) + '</select></label>' +
+      '<div class="acts"><button type="submit" class="btn primary grow">저장</button><button type="button" class="btn" data-a="sheet-close">닫기</button><button type="button" class="btn danger" data-a="lf-del" data-id="' + x.id + '">삭제</button></div></form>');
+  }
   // 평생 계획표: 나이·연도별로 이루고 싶은 것 (예: 35세 본부장)
   function lifePlan() {
     var by = +state.birth || 0, ty = +todayKey().slice(0, 4), l = state.life.slice().sort(function (a, b) { return a.y - b.y; });
@@ -1749,9 +1762,9 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
     h += l.length ? l.map(function (x) {
       var left = x.y - ty;
       return '<div class="life' + (x.done ? ' done' : '') + (x.y < ty ? ' past' : '') + '" ' + acStyle(x.area || 'work') + '><button type="button" class="tick sq' + (x.done ? ' done' : '') + '" data-a="lf-tick" data-id="' + x.id + '" aria-label="이룸 표시">' + (x.done ? CHECK : '') + '</button>' +
-        '<span class="yr">' + x.y + '년<small>' + (by ? '만 ' + (x.y - by) + '세' : '') + '</small></span><span class="tx">' + esc(x.t) + ' ' + (x.area ? chip(x.area) : '') +
-        (!x.done && left >= 0 ? ' <small class="muted">' + (left ? left + '년 남음' : '올해') + '</small>' : '') + '</span>' +
-        '<button type="button" class="btn sm icon ghost" data-a="lf-del" data-id="' + x.id + '" aria-label="삭제">×</button></div>';
+        '<span class="yr">' + x.y + '년<small>' + (by ? '만 ' + (x.y - by) + '세' : '') + '</small></span><button type="button" class="tx" data-a="lf-edit" data-id="' + x.id + '">' + esc(x.t) + ' ' + (x.area ? chip(x.area) : '') +
+        (!x.done && left >= 0 ? ' <small class="muted">' + (left ? left + '년 남음' : '올해') + '</small>' : '') + '</button>' +
+        '<button type="button" class="btn sm icon ghost" data-a="lf-edit" data-id="' + x.id + '" aria-label="평생 계획 수정">⋯</button></div>';
     }).join('') : '<span class="muted">"35세 본부장", "45세 좋은 아버지"처럼 나이와 함께 적어 두세요. 종이에 적은 꿈이 이루어져요.</span>';
     h += '<form class="lifeform" data-f="life"><input name="y" inputmode="numeric" maxlength="4" placeholder="연도·나이" aria-label="연도 또는 나이"><input type="text" id="lifeIn" name="t" maxlength="120" placeholder="예: 본부장 되기, 풀코스 완주" autocomplete="off"><button type="submit" class="btn">추가</button></form>' +
       '<div style="margin-top:6px"><select class="sel" id="lifeArea" aria-label="영역"><option value="">영역 없음</option>' + state.areas.map(function (a) { return '<option value="' + a.id + '">' + esc(a.name) + '</option>'; }).join('') + '</select> <span class="muted" style="font-size:12px">2030처럼 연도, 40처럼 나이(만)로 적어요.</span></div></div>';
@@ -1956,9 +1969,11 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
       case 'apply': state.applied[id] = 1; addTask(dayK, { t: v, area: 'grow', pri: addPri }); commit(); toast('오늘 할 일에 넣었어요.'); return;
       case 'th-del': state.thanks[dayK] = (state.thanks[dayK] || []).filter(function (x) { return x.id !== id; }); if (!state.thanks[dayK].length) delete state.thanks[dayK]; commit(); return;
       case 'lf-tick': state.life.forEach(function (x) { if (x.id === id) x.done = !x.done; }); commit(); return;
-      case 'lf-del': if (!confirm('평생 계획표에서 지울까요?')) return; state.life = state.life.filter(function (x) { return x.id !== id; }); commit(); return;
+      case 'lf-del': if (!confirm('평생 계획표에서 지울까요?')) return; state.life = state.life.filter(function (x) { return x.id !== id; }); closeSheet(); commit(); return;
+      case 'lf-edit': { var lx = state.life.filter(function (x) { return x.id === id; })[0]; if (lx) lifeSheet(lx); return; }
       case 'dr-tick': state.dreams.forEach(function (d) { if (d.id === id) d.done = !d.done; }); commit(); return;
-      case 'dr-del': if (!confirm('이 꿈을 목록에서 지울까요?')) return; state.dreams = state.dreams.filter(function (d) { return d.id !== id; }); commit(); return;
+      case 'dr-del': if (!confirm('이 꿈을 목록에서 지울까요?')) return; state.dreams = state.dreams.filter(function (d) { return d.id !== id; }); closeSheet(); commit(); return;
+      case 'dr-edit': { var dx = state.dreams.filter(function (d) { return d.id === id; })[0]; if (dx) dreamSheet(dx); return; }
       case 'export': doExport(); return;
       case 'import': doImport(); return;
     }
@@ -2009,6 +2024,16 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
     }
     if (k === 'slot-add') { var stx = val('t'); if (!stx) return; lastArea = val('area') || lastArea; saveUi(); addTask(f.dataset.d, { t: stx, area: lastArea, pri: val('pri') || 'B', time: slotLabel(+f.dataset.i), dur: val('dur') }); pruneTasks(); closeSheet(); commit(); return; }
     if (k === 'task-add') { var tx = val('t'); if (!tx) return; addTask(dayK, { t: tx, area: lastArea, pri: addPri }); pruneTasks(); commit(); var inp = document.getElementById('taskIn'); if (inp) inp.focus(); return; }
+    if (k === 'dream-edit') {
+      var de = state.dreams.filter(function (d) { return d.id === f.dataset.id; })[0], det = val('t'); if (!de || !det) return;
+      de.t = det.slice(0, 120); de.area = val('area'); closeSheet(); commit(); return;
+    }
+    if (k === 'life-edit') {
+      var le = state.life.filter(function (x) { return x.id === f.dataset.id; })[0], lt2 = val('t'), y2 = Math.round(num(val('y'))); if (!le || !lt2) return;
+      if (y2 > 0 && y2 < 150) { if (!state.birth) { toast('나이로 적으려면 출생연도를 먼저 적어 주세요.'); return; } y2 = +state.birth + y2; }
+      if (!(y2 >= 1900 && y2 <= 2200)) { toast('연도(예: 2030)나 나이(예: 40)를 적어 주세요.'); return; }
+      le.y = y2; le.t = lt2.slice(0, 120); le.area = val('area'); closeSheet(); commit(); return;
+    }
     if (k === 'dream-add') { var dt = val('t'); if (!dt) return; state.dreams.push({ id: uid(), t: dt, area: '', done: false }); commit(); var di = document.getElementById('dreamIn'); if (di) di.focus(); return; }
     if (k === 'event') { var et = val('t'); if (!et) return; state.events.push({ id: uid(), d: f.dataset.d, time: val('time'), t: et, area: val('area'), yearly: fd.get('yearly') === 'on' }); commit(); daySheet(f.dataset.d); return; }
     if (k === 'thanks') {

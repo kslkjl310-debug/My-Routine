@@ -5,6 +5,12 @@
    - 항목을 추가한 뒤 tools/make-changelog.js를 실행하면 CHANGELOG.md가 자동으로 만들어져요.
    - 허브 위쪽의 버전(v1.4)을 누르면 앱 안에서 이 기록을 볼 수 있어요. */
 self.APP_CHANGELOG = [
+  { ver: '8.1', date: '2026-12-09', kind: 'minor', tools: ['3P 바인더'],
+    notes: [
+      '사명 탭의 꿈 목록과 평생 계획표를 이제 고칠 수 있어요. 글이나 ⋯를 누르면 수정 창이 열려요.',
+      '꿈은 내용·영역을, 평생 계획표는 연도(또는 나이)·내용·영역을 바꿀 수 있어요. 삭제는 수정 창 안의 "삭제" 버튼으로 옮겼어요.'
+    ],
+    files: ['binder.html', 'tools/binder.body.html', 'version.js', 'CHANGELOG.md'] },
   { ver: '8.0', date: '2026-12-09', kind: 'major', tools: ['3P 바인더'],
     notes: [
       '오늘 탭의 "일간 계획"과 "시간 기록"을 하나로 합쳐 "하루 시간표"가 됐어요. 왼쪽은 계획(할 일 블록), 오른쪽은 실제로 한 일이에요.',

@@ -114,6 +114,10 @@ function save(keys) {
 
 // Samuel's Routine 허브 안에서 열린 경우, 오늘 푼 문제 수를 알려 습관 루틴이 자동 체크할 수 있게 한다.
 const inHub = window.parent !== window;
+if (inHub) {
+  document.documentElement.classList.add('hub');
+  $('#top').after($('#nav')); // 허브 안에서는 메뉴를 위쪽에 둔다
+}
 function reportHub() {
   if (!inHub) return;
   const day = app.state?.days?.[app.today];

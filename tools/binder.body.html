@@ -336,6 +336,8 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
 .tt-b b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tt-b small { font-size: 11px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tt-b.short { flex-direction: row; align-items: center; gap: 6px; }
+.tt-b.tiny { padding-top: 0; padding-bottom: 0; font-size: 12px; line-height: 18px; border-radius: 5px; }
+.tt-b.tiny small { display: none; }
 .tt-b.done { opacity: .6; }
 .tt-b.done b { text-decoration: line-through; }
 .tt-b.ev { background: var(--surface2); border-left-style: dotted; }
@@ -605,13 +607,13 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
   ];
   var tcat = function (k) { return TCAT.filter(function (c) { return c.k === k; })[0]; };
   var slotLabel = function (i) { var m = T0 * 60 + i * 30; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
-  // 일간 계획: 할 일마다 시작 시간 + 걸리는 시간(30분 단위)
+  // 하루 시간표: 화면의 줄은 30분 간격, 시작 시간과 걸리는 시간은 10분 단위
   // 우선순위: 저장은 A/B/C, 화면에는 말로 풀어서
   var PRI_N = { A: '1순위', B: '2순위', C: '3순위' };
   var PRI_D = { A: '오늘 반드시 끝낼 일 · 하루 1~3개', B: '해야 하지만 하루 미뤄도 되는 일', C: '시간이 남으면 하면 좋은 일' };
   function priOpts(sel) { return ['A', 'B', 'C'].map(function (p) { return '<option value="' + p + '"' + (sel === p ? ' selected' : '') + '>' + PRI_N[p] + (p === 'A' ? ' (오늘 반드시)' : p === 'B' ? ' (미뤄도 됨)' : ' (하면 좋음)') + '</option>'; }).join(''); }
-  var DURS = [30, 60, 90, 120, 150, 180, 240, 300, 360];
-  var durOf = function (v) { v = Math.round(num(v) / 30) * 30; return v >= 30 ? Math.min(v, 720) : 30; };
+  var DURS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 150, 180, 240, 300, 360];
+  var durOf = function (v) { v = Math.round(num(v) / 10) * 10; return v >= 10 ? Math.min(v, 720) : 30; };
   var durTxt = function (m) { var h = Math.floor(m / 60), r = m % 60; return (h ? h + '시간' : '') + (h && r ? ' ' : '') + (r ? r + '분' : ''); };
   var minOf = function (tm) { var p = /^(\d{1,2}):(\d{2})/.exec(tm || ''); return p ? +p[1] * 60 + +p[2] : -1; };
   var hmx = function (m) { return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
@@ -674,8 +676,8 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
   }
   function normAct(b) {
     if (!b || !b.id) return null;
-    var lo = T0 * 60, hi = lo + NSLOT * 30, m0 = Math.round(num(b.m0) / 30) * 30; m0 = Math.max(lo, Math.min(hi - 30, m0));
-    var m1 = Math.round(num(b.m1) / 30) * 30; m1 = Math.max(m0 + 30, Math.min(hi, m1));
+    var lo = T0 * 60, hi = lo + NSLOT * 30, m0 = Math.round(num(b.m0) / 10) * 10; m0 = Math.max(lo, Math.min(hi - 10, m0));
+    var m1 = Math.round(num(b.m1) / 10) * 10; m1 = Math.max(m0 + 10, Math.min(hi, m1));
     return { id: String(b.id), t: String(b.t || '').slice(0, 120) || '한 일', m0: m0, m1: m1, cat: /^[a-f]$/.test(b.cat || '') ? b.cat : 'f', area: String(b.area || ''), task: String(b.task || '') };
   }
   function norm(s) {
@@ -1104,7 +1106,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
   function actOverlaps(d, m0, m1) { return actOn(d).some(function (b) { return b.m0 < m1 && m0 < b.m1; }); }
   // 계획 블록: 시간을 정한 할 일(미룸·취소 제외) + 시간이 있는 일정
   function planItems(k) {
-    var lo = T0 * 60, hi = lo + NSLOT * 30, out = [], clampM = function (m) { return Math.max(lo, Math.min(hi - 30, m)); };
+    var lo = T0 * 60, hi = lo + NSLOT * 30, out = [], clampM = function (m) { return Math.max(lo, Math.min(hi - 10, m)); };
     tasksOn(k).forEach(function (t) { if (t.st === 'moved' || t.st === 'drop') return; var m = minOf(t.time); if (m < 0) return; m = clampM(m); out.push({ m0: m, m1: Math.min(hi, m + durOf(t.dur)), t: t, done: taskDone(t, k), key: t.id }); });
     eventsOn(k).forEach(function (e) { var m = minOf(e.time); if (m < 0) return; m = clampM(m); out.push({ m0: m, m1: m + 30, e: e, key: 'ev:' + e.id }); });
     return out;
@@ -1119,16 +1121,16 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
     });
     return o;
   }
-  // 계획대로 한 칸: 계획 블록의 30분마다, 같은 일(연결된 할 일이나 같은 이름)을 실제에 했는지
+  // 계획대로 한 시간: 계획 블록의 10분마다, 같은 일(연결된 할 일이나 같은 이름)을 실제에 했는지
   function matchStat(k) {
     var acts = actOn(k), pn = 0, same = 0;
     planItems(k).forEach(function (it) {
       var nm = (it.t ? it.t.t : evLabel(it.e, k)).trim();
-      for (var m = it.m0; m < it.m1; m += 30) { pn++; if (acts.some(function (b) { return b.m0 <= m && m < b.m1 && (b.task === it.key || b.t.trim() === nm); })) same++; }
+      for (var m = it.m0; m < it.m1; m += 10) { pn++; if (acts.some(function (b) { return b.m0 <= m && m < b.m1 && (b.task === it.key || b.t.trim() === nm); })) same++; }
     });
     return { pn: pn, same: same };
   }
-  var hrs = function (h) { return (Math.round(h * 10) / 10) + '시간'; };
+  var hrs = function (h) { return h > 0 && h < 0.995 ? Math.round(h * 60) + '분' : (Math.round(h * 10) / 10) + '시간'; };
   function timeBars(sumD, sumP) {
     var mx = Math.max.apply(null, [1].concat(TCAT.map(function (c) { return Math.max(sumD[c.k] || 0, sumP ? (sumP[c.k] || 0) : 0); })));
     return '<div class="tsum">' + TCAT.map(function (c) {
@@ -1398,7 +1400,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
   function laneUp(items) { // 시간이 겹치면 달력 앱처럼 옆으로 나란히
     items.sort(function (a, b) { return a.m0 - b.m0 || b.m1 - a.m1; });
     var lanes = [], grp = [], gEnd = -1, flush = function () { var n = lanes.length; grp.forEach(function (it) { it.n = n; }); lanes = []; grp = []; };
-    items.forEach(function (it) { if (it.m0 >= gEnd) { flush(); gEnd = -1; } var L = 0; while (lanes[L] > it.m0) L++; lanes[L] = it.m1; it.lane = L; grp.push(it); gEnd = Math.max(gEnd, it.m1); });
+    items.forEach(function (it) { if (it.m0 >= gEnd) { flush(); gEnd = -1; } var ve = Math.max(it.m1, it.m0 + 20), L = 0; while (lanes[L] > it.m0) L++; lanes[L] = ve; it.lane = L; grp.push(it); gEnd = Math.max(gEnd, ve); });
     flush(); return items;
   }
   function planCard(k) {
@@ -1408,8 +1410,8 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
     var s0 = ttAll ? 0 : 4, s1 = ttAll ? NSLOT : 34; // 기본 07:00~22:00, 블록이 있으면 넓힌다
     items.concat(acts).forEach(function (it) { s0 = Math.min(s0, Math.floor((it.m0 - lo) / 30)); s1 = Math.max(s1, Math.ceil((it.m1 - lo) / 30)); });
     var isT = k === todayKey(), now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
-    var pos = function (it, col) { return 'top:' + (((it.m0 - lo) / 30 - s0) * TTH + 1) + 'px;height:' + Math.max(TTH - 2, (it.m1 - it.m0) / 30 * TTH - 2) + 'px;left:calc(52px' + (col === 'a' ? ' + var(--W) + 6px' : '') + ' + var(--W) * ' + it.lane + ' / ' + it.n + ');width:calc(var(--W) / ' + it.n + ' - 2px)'; };
-    var h = '<div class="sec-h"><h2>하루 시간표</h2><span>' + (showAct ? '왼쪽 계획 · 오른쪽 실제' : '30분 단위 · 빈 칸을 눌러 넣어요') + '</span></div><div class="card tt-card' + (showAct ? ' dual' : '') + '">';
+    var pos = function (it, col) { return 'top:' + (((it.m0 - lo) / 30 - s0) * TTH + 1) + 'px;height:' + Math.max(TTH * 2 / 3 - 2, (it.m1 - it.m0) / 30 * TTH - 2) + 'px;left:calc(52px' + (col === 'a' ? ' + var(--W) + 6px' : '') + ' + var(--W) * ' + it.lane + ' / ' + it.n + ');width:calc(var(--W) / ' + it.n + ' - 2px)'; };
+    var h = '<div class="sec-h"><h2>하루 시간표</h2><span>' + (showAct ? '왼쪽 계획 · 오른쪽 실제' : '빈 칸을 눌러 넣어요 · 10분 단위') + '</span></div><div class="card tt-card' + (showAct ? ' dual' : '') + '">';
     if (none.length) h += '<div class="tt-none"><span>시간 미정</span>' + none.map(function (t) { return '<button type="button" data-a="t-edit" data-id="' + t.id + '" style="--ac:' + esc(areaOf(t.area || 'work').col) + '">' + (taskDone(t, k) ? '✓ ' : '') + esc(t.t) + '</button>'; }).join('') + '</div>';
     if (showAct) h += '<div class="tt-hd"><span>계획 · 할 일</span><span class="ac">실제 · 한 일</span></div>';
     h += '<div class="tt" style="height:' + ((s1 - s0) * TTH) + 'px;margin-top:' + (showAct ? 6 : 12) + 'px">';
@@ -1419,13 +1421,13 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
       if (showAct) h += '<button type="button" class="tt-s tt-a' + (j % 2 ? ' half' : '') + '" data-a="aslot" data-v="' + j + '" style="' + top + '" aria-label="' + slotLabel(j) + ' 실제로 한 일 적기"></button>';
     }
     items.forEach(function (it) {
-      var short = it.m1 - it.m0 <= 30 ? ' short' : '';
+      var short = it.m1 - it.m0 <= 20 ? ' short tiny' : it.m1 - it.m0 <= 30 ? ' short' : '';
       if (it.e) { h += '<button type="button" class="tt-b ev' + short + '" data-a="day" data-v="' + k + '" style="' + pos(it, 'p') + ';--ac:' + esc(areaOf(it.e.area || 'work').col) + '"><b>' + esc(evLabel(it.e, k)) + '</b><small>' + esc(it.e.time) + ' 일정</small></button>'; return; }
       var t = it.t, ac = areaOf(t.area || ((goalById(t.goal) || {}).area) || 'work').col;
       h += '<button type="button" class="tt-b' + short + (t.pri === 'A' ? ' p1' : '') + (it.done ? ' done' : '') + '" data-a="t-edit" data-id="' + t.id + '" style="' + pos(it, 'p') + ';--ac:' + esc(ac) + '"><b>' + (it.done ? '✓ ' : '') + (t.pri === 'A' ? '1순위 · ' : '') + esc(t.t) + '</b>' + (short && (it.n > 1 || showAct) ? '' : '<small>' + tRange(t) + '</small>') + '</button>';
     });
     acts.forEach(function (it) {
-      var b = it.a, c = tcat(b.cat), short = it.m1 - it.m0 <= 30 ? ' short' : '';
+      var b = it.a, c = tcat(b.cat), short = it.m1 - it.m0 <= 20 ? ' short tiny' : it.m1 - it.m0 <= 30 ? ' short' : '';
       var pl = b.task ? planItems(k).filter(function (x) { return x.key === b.task; })[0] : null;
       var note = !b.task ? '<small>계획에 없던 일</small>' : pl && pl.m0 !== b.m0 ? '<small class="moved">계획 ' + hmx(pl.m0) + '</small>' : '<small>' + hmx(b.m0) + '–' + hmx(b.m1) + '</small>';
       h += '<button type="button" class="tt-b act' + short + (b.task ? '' : ' extra') + '" data-a="a-edit" data-id="' + b.id + '" style="' + pos(it, 'a') + ';--ac:' + c.c + '" aria-label="실제 ' + hmx(b.m0) + ' ' + esc(b.t) + ' (' + esc(c.n) + ')"><b>' + esc(b.t) + '</b>' + (short ? '' : note) + '</button>';
@@ -1442,17 +1444,19 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
     return h + '</div>';
   }
   function catOpts(sel) { return TCAT.map(function (c) { return '<option value="' + c.k + '"' + (c.k === sel ? ' selected' : '') + '>' + esc(c.n) + '</option>'; }).join(''); }
-  function startOpts(sel) { var o = ''; for (var i = 0; i < NSLOT; i++) { var m = T0 * 60 + i * 30; o += '<option value="' + m + '"' + (m === sel ? ' selected' : '') + '>' + hmx(m) + '</option>'; } return o; }
+  function startOpts(sel) { var o = ''; for (var i = 0; i < NSLOT * 3; i++) { var m = T0 * 60 + i * 10; o += '<option value="' + m + '"' + (m === sel ? ' selected' : '') + '>' + hmx(m) + '</option>'; } return o; }
+  function startField(i) { return '<label class="field"><span>시작 시간</span><select id="slotStart">' + startOpts(T0 * 60 + i * 30) + '</select></label>'; }
+  var slotStart = function (i) { var x = document.getElementById('slotStart'); return x ? +x.value : T0 * 60 + (+i) * 30; };
   // 실제 칸의 빈 곳: 계획에서 가져오거나, 계획에 없던 일을 적는다
   function actSlotSheet(d, i) {
     var m0 = T0 * 60 + i * 30, done = {}; actOn(d).forEach(function (b) { if (b.task) done[b.task] = 1; });
     var cands = tasksOn(d).filter(function (t) { return t.st !== 'moved' && t.st !== 'drop'; });
     cands.sort(function (a, b) { return (done[a.id] ? 1 : 0) - (done[b.id] ? 1 : 0) || Math.abs(minOf(a.time) < 0 ? 999 : minOf(a.time) - m0) - Math.abs(minOf(b.time) < 0 ? 999 : minOf(b.time) - m0); });
-    openSheet('<h3>' + slotLabel(i) + '에 한 일 <small class="muted">' + md(d) + '</small></h3>' +
+    openSheet('<h3>' + slotLabel(i) + '에 한 일 <small class="muted">' + md(d) + '</small></h3>' + startField(i) +
       (cands.length ? '<div class="field"><span>할 일에서 가져오기 (계획 시간과 달라도 돼요)</span><div class="pickgoals" style="margin-top:4px">' + cands.map(function (t) { return '<button type="button" data-a="a-put" data-id="' + t.id + '" data-v="' + i + '" ' + acStyle(t.area || 'work') + '>' + (done[t.id] ? '✓ ' : '＋ ') + esc(t.t) + (minOf(t.time) >= 0 ? ' <small class="muted">' + esc(t.time) + '</small>' : '') + '</button>'; }).join('') + '</div></div>' : '') +
-      '<form data-f="act" data-d="' + d + '" data-m0="' + m0 + '"><label class="field"><span>계획에 없던 일</span><input type="text" name="t" maxlength="120" required placeholder="예: 메일 처리, 이동, 점심" autocomplete="off"></label>' +
+      '<form data-f="act" data-d="' + d + '"><label class="field"><span>계획에 없던 일</span><input type="text" name="t" maxlength="120" required placeholder="예: 메일 처리, 이동, 점심" autocomplete="off"></label>' +
       '<div class="two"><label class="field"><span>걸린 시간</span><select name="dur">' + durOpts(30) + '</select></label><label class="field"><span>시간 분류</span><select name="cat">' + catOpts('f') + '</select></label></div>' +
-      '<div class="acts"><button type="submit" class="btn primary grow">' + slotLabel(i) + '에 넣기</button><button type="button" class="btn" data-a="sheet-close">닫기</button></div></form>');
+      '<div class="acts"><button type="submit" class="btn primary grow">넣기</button><button type="button" class="btn" data-a="sheet-close">닫기</button></div></form>');
   }
   function actSheet(d, b) {
     var tk = b.task && b.task.indexOf('ev:') !== 0 ? findTask(d, b.task) : null;
@@ -1464,13 +1468,13 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
   }
   function slotSheet(d, i) {
     var none = tasksOn(d).filter(function (t) { return minOf(t.time) < 0 && t.st !== 'moved' && t.st !== 'drop' && !taskDone(t, d); });
-    openSheet('<h3>' + slotLabel(i) + '부터 <small class="muted">' + md(d) + '</small></h3>' +
+    openSheet('<h3>' + slotLabel(i) + '부터 <small class="muted">' + md(d) + '</small></h3>' + startField(i) +
       (none.length ? '<div class="field"><span>시간 안 정한 할 일을 여기에</span><div class="pickgoals" style="margin-top:4px">' + none.map(function (t) { return '<button type="button" data-a="slot-put" data-id="' + t.id + '" data-v="' + i + '" ' + acStyle(t.area || 'work') + '>＋ ' + esc(t.t) + '</button>'; }).join('') + '</div></div>' : '') +
       '<form data-f="slot-add" data-d="' + d + '" data-i="' + i + '"><label class="field"><span>새 할 일</span><input type="text" name="t" maxlength="120" required placeholder="예: 보고서 초안 쓰기" autocomplete="off"></label>' +
       '<div class="three"><label class="field"><span>우선순위</span><select name="pri">' + priOpts(addPri) + '</select></label>' +
       '<label class="field"><span>걸리는 시간</span><select name="dur">' + durOpts(30) + '</select></label>' +
       '<label class="field"><span>영역</span><select name="area">' + areaOpts(lastArea) + '</select></label></div>' +
-      '<div class="acts"><button type="submit" class="btn primary grow">' + slotLabel(i) + '에 넣기</button><button type="button" class="btn" data-a="sheet-close">닫기</button></div></form>');
+      '<div class="acts"><button type="submit" class="btn primary grow">넣기</button><button type="button" class="btn" data-a="sheet-close">닫기</button></div></form>');
   }
   function thanksCard(k) {
     var l = state.thanks[k] || [];
@@ -1744,7 +1748,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
     var wg = goalsOf('w', monOf(d)).concat(goalsOf('m', monthOf(d)));
     openSheet('<h3>할 일 <small class="muted">' + md(d) + '</small></h3><form data-f="task" data-d="' + d + '" data-id="' + t.id + '">' +
       '<label class="field"><span>내용</span><input type="text" name="t" maxlength="120" required value="' + esc(t.t) + '"></label>' +
-      '<div class="two"><label class="field"><span>시작 시간</span><input type="time" name="time" step="1800" value="' + esc(t.time) + '"></label>' +
+      '<div class="two"><label class="field"><span>시작 시간 (10분 단위)</span><input type="time" name="time" value="' + esc(t.time) + '"></label>' +
       '<label class="field"><span>걸리는 시간</span><select name="dur">' + durOpts(durOf(t.dur)) + '</select></label></div>' +
       '<div class="two"><label class="field"><span>우선순위</span><select name="pri">' + priOpts(t.pri) + '</select></label>' +
       '<label class="field"><span>영역</span><select name="area">' + areaOpts(t.area) + '</select></label></div>' +
@@ -1846,7 +1850,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
       case 't-tick': t = findTask(dayK, id); if (!t) return; if (t.st === 'moved' || t.st === 'drop') t.st = ''; else t.st = taskDone(t, dayK) && t.st !== 'done' ? '' : (t.st === 'done' ? '' : 'done'); credit(t); commit(); return;
       case 't-edit': t = findTask(dayK, id); if (t) taskSheet(dayK, t); return;
       case 'slot': slotSheet(dayK, +v); return;
-      case 'slot-put': t = findTask(dayK, id); if (t) t.time = slotLabel(+v); closeSheet(); commit(); return;
+      case 'slot-put': t = findTask(dayK, id); if (t) t.time = hmx(slotStart(v)); closeSheet(); commit(); return;
       case 'tt-all': ttAll = !ttAll; render(); return;
       case 't-move': moveTask(el.dataset.d, id, addDays(el.dataset.d, 1)); closeSheet(); commit(); toast('다음 날로 미뤘어요.'); return;
       case 't-drop': t = findTask(el.dataset.d, id); if (t) t.st = 'drop'; closeSheet(); commit(); return;
@@ -1868,7 +1872,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
       case 'aslot': actSlotSheet(dayK, +v); return;
       case 'a-edit': { var ab = actOn(dayK).filter(function (x) { return x.id === id; })[0]; if (ab) actSheet(dayK, ab); return; }
       case 'a-del': state.act[dayK] = actOn(dayK).filter(function (x) { return x.id !== id; }); if (!state.act[dayK].length) delete state.act[dayK]; closeSheet(); commit(); return;
-      case 'a-put': { t = findTask(dayK, id); if (!t) return; var pm0 = T0 * 60 + (+v) * 30; addAct(dayK, { t: t.t, m0: pm0, m1: pm0 + durOf(t.dur), cat: catOfTask(t), area: t.area, task: t.id }); closeSheet(); commit(); toast('실제 칸에 넣었어요. 블록을 누르면 시간을 고칠 수 있어요.'); return; }
+      case 'a-put': { t = findTask(dayK, id); if (!t) return; var pm0 = slotStart(v); addAct(dayK, { t: t.t, m0: pm0, m1: pm0 + durOf(t.dur), cat: catOfTask(t), area: t.area, task: t.id }); closeSheet(); commit(); toast('실제 칸에 넣었어요. 블록을 누르면 시간을 고칠 수 있어요.'); return; }
       case 'a-task': { t = findTask(el.dataset.d, id); if (!t || minOf(t.time) < 0) return; var tm0 = minOf(t.time); addAct(el.dataset.d, { t: t.t, m0: tm0, m1: tm0 + durOf(t.dur), cat: catOfTask(t), area: t.area, task: t.id }); closeSheet(); commit(); toast('계획한 시간 그대로 실제 칸에 넣었어요.'); return; }
       case 'a-copy': {
         var n0 = 0, sk = 0;
@@ -1934,10 +1938,10 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
         var ab = actOn(ad).filter(function (x) { return x.id === f.dataset.id; })[0]; if (!ab) return;
         var am0 = +val('m0'); Object.assign(ab, normAct({ id: ab.id, t: atx, m0: am0, m1: am0 + adur, cat: val('cat'), area: ab.area, task: ab.task }));
         state.act[ad].sort(function (x, y) { return x.m0 - y.m0; });
-      } else { var nm0 = +f.dataset.m0; addAct(ad, { t: atx, m0: nm0, m1: nm0 + adur, cat: val('cat') }); }
+      } else { var nm0 = slotStart(0); addAct(ad, { t: atx, m0: nm0, m1: nm0 + adur, cat: val('cat') }); }
       pruneTasks(); closeSheet(); commit(); return;
     }
-    if (k === 'slot-add') { var stx = val('t'); if (!stx) return; lastArea = val('area') || lastArea; saveUi(); addTask(f.dataset.d, { t: stx, area: lastArea, pri: val('pri') || 'B', time: slotLabel(+f.dataset.i), dur: val('dur') }); pruneTasks(); closeSheet(); commit(); return; }
+    if (k === 'slot-add') { var stx = val('t'); if (!stx) return; lastArea = val('area') || lastArea; saveUi(); addTask(f.dataset.d, { t: stx, area: lastArea, pri: val('pri') || 'B', time: hmx(slotStart(f.dataset.i)), dur: val('dur') }); pruneTasks(); closeSheet(); commit(); return; }
     if (k === 'task-add') { var tx = val('t'); if (!tx) return; addTask(dayK, { t: tx, area: lastArea, pri: addPri }); pruneTasks(); commit(); var inp = document.getElementById('taskIn'); if (inp) inp.focus(); return; }
     if (k === 'dream-edit') {
       var de = state.dreams.filter(function (d) { return d.id === f.dataset.id; })[0], det = val('t'); if (!de || !det) return;
@@ -1971,7 +1975,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
     if (k === 'task') {
       var t = findTask(f.dataset.d, f.dataset.id); if (!t) return;
       var st0 = t.st; t.st = ''; credit(t); // 더해 둔 양을 먼저 빼고, 고친 뒤 다시 더한다
-      t.t = val('t') || t.t; t.pri = val('pri') || 'B'; t.time = val('time'); t.dur = durOf(val('dur')); t.area = val('area'); t.cat = /^[a-f]$/.test(val('cat')) ? val('cat') : '';
+      t.t = val('t') || t.t; t.pri = val('pri') || 'B'; var tmin = minOf(val('time')); t.time = tmin < 0 ? '' : hmx(Math.min(1430, Math.round(tmin / 10) * 10)); t.dur = durOf(val('dur')); t.area = val('area'); t.cat = /^[a-f]$/.test(val('cat')) ? val('cat') : '';
       if (t.goal !== val('goal')) t.kr = '';
       t.goal = val('goal'); t.tool = val('tool'); t.amt = num(val('amt'));
       t.st = st0; credit(t); closeSheet(); commit(); return;

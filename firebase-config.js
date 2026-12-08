@@ -1,7 +1,6 @@
-// Samuel's Routine 허브와 같은 Firebase 프로젝트를 쓴다.
-// null 이면 동기화 없이 이 기기에만 저장한다.
-// (apiKey 등은 비밀값이 아니다. 접근 제한은 Firestore 보안 규칙이 한다.)
-export const firebaseConfig = {
+/* Firebase 웹 앱 설정값. 비밀번호가 아니에요. 데이터는 firestore.rules의 규칙이 지켜요.
+   비워 두면 로그인 없이 이 기기에만 저장하는 모드로 써 볼 수 있어요. */
+window.FIREBASE_CONFIG = {
   apiKey: 'AIzaSyAzaEKC09OHFQyb3sDdXOeh-EomYOkOMig',
   authDomain: 'samuel-s-routine.firebaseapp.com',
   projectId: 'samuel-s-routine',

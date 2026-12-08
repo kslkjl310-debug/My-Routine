@@ -1,0 +1,93 @@
+/* My Tools — 아이폰 느낌 테마 (v5.1)
+   각 도구의 <html data-ios="…">로 어떤 도구 묶음인지 정하고, 그 묶음의 색 변수와 몇 가지 부품만 바꾼다.
+   화면 구조와 동작은 그대로. 이 파일이 없으면 도구는 원래 모습으로 보인다.
+   a = 성경·기도·암송·독서·러닝·영어 훈련(같은 틀) / b = 바인더·습관 루틴 / p = 역량 성장 플래너 / o = OPIc / g = 가계부
+   다크 모드가 있는 b·p·o는 밝은 색을 (prefers-color-scheme: light) 안에서만 바꾼다(다크 모드 색을 덮지 않게). */
+
+:root { --ios-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", Pretendard, "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+  --ios-fill: rgba(118, 118, 128, .12); --ios-fill2: rgba(118, 118, 128, .2); --ios-thumb: 0 3px 8px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .04); }
+html[data-ios] body { -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+
+/* ---------- a: 성경 · 기도 · 암송 · 독서 · 러닝 · 영어 훈련 ---------- */
+html[data-ios="a"] { --bg: #f2f2f7; --card: #ffffff; --line: rgba(60, 60, 67, .13); --track: #e5e5ea; --font: var(--ios-font); }
+html[data-ios="a"] h1 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+html[data-ios="a"] .card { border-color: transparent; border-radius: 18px; box-shadow: 0 1px 3px rgba(0, 0, 0, .05); }
+html[data-ios="a"] .btn:not(.primary):not(.done):not(.g) { border-color: transparent; background: var(--ios-fill); }
+html[data-ios="a"] .btn:not(.primary):not(.done):not(.g):hover { background: var(--ios-fill2); }
+html[data-ios="a"] .btn { border-radius: 999px; }
+html[data-ios="a"] .btn.primary:hover, html[data-ios="a"] .btn.done:hover { filter: brightness(.95); }
+/* 탭·구분 버튼 → 아이폰 세그먼트(회색 바탕에 흰 손잡이) */
+html[data-ios="a"] .seg { background: var(--ios-fill); border-color: transparent; border-radius: 10px; padding: 2px; }
+html[data-ios="a"] .seg button { border-radius: 8px; }
+html[data-ios="a"] .seg button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: var(--ios-thumb); }
+html[data-ios="a"] .tabs { background: rgba(242, 242, 247, .92); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+html[data-ios="a"] .tabs button[aria-selected="true"] { border-color: transparent; box-shadow: var(--ios-thumb); }
+/* 고르는 칩: 선택 안 된 것은 테두리 없이 회색 */
+html[data-ios="a"] .chip:not([aria-pressed="true"]):not(.on) { border-color: transparent; background: var(--ios-fill); }
+/* 입력 칸: 테두리 없이 회색으로 채운 둥근 칸 */
+html[data-ios="a"] :is(input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="search"], input[type="url"], input:not([type]), select, textarea) { border-color: transparent; background-color: var(--ios-fill); border-radius: 11px; }
+html[data-ios="a"] :is(input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="search"], input[type="url"], input:not([type]), select, textarea):focus { border-color: var(--accent); background-color: #fff; }
+html[data-ios="a"] .sheet { border-radius: 22px 22px 0 0; }
+
+/* ---------- b: 3P 바인더 · 습관 루틴 ---------- */
+html[data-ios="b"] { --font-body: var(--ios-font); --font-mono: var(--ios-font); }
+html[data-ios="b"] .mono { font-variant-numeric: tabular-nums; }
+@media (prefers-color-scheme: light) {
+  html[data-ios="b"]:not([data-theme="dark"]) { --bg: #f2f2f7; --surface: #ffffff; --surface2: #e9e9ee; --line: rgba(60, 60, 67, .13); --edge: #aeaeb2; --accent: #007aff; }
+}
+@media (prefers-color-scheme: dark) {
+  html[data-ios="b"]:not([data-theme="light"]) { --bg: #000000; --surface: #1c1c1e; --surface2: #2c2c2e; --line: rgba(84, 84, 88, .55); --edge: #636366; --accent: #0a84ff; --accent-ink: #fff; }
+}
+html[data-ios="b"] body { font-family: var(--ios-font); }
+html[data-ios="b"] .card, html[data-ios="b"] .list { border-color: transparent; border-radius: 16px; }
+html[data-ios="b"] .btn:not(.primary):not(.ghost) { border-color: transparent; background: var(--ios-fill); }
+html[data-ios="b"] .btn:not(.primary):not(.ghost):hover { background: var(--ios-fill2); }
+html[data-ios="b"] .btn:not(.icon) { border-radius: 999px; }
+html[data-ios="b"] .btn.icon { border-radius: 50%; }
+html[data-ios="b"] .tabs, html[data-ios="b"] .seg { background: var(--ios-fill); }
+html[data-ios="b"] .tabs button[aria-current="page"] { box-shadow: var(--ios-thumb); }
+html[data-ios="b"] :is(input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="search"], input:not([type]), select, textarea) { border-color: transparent; background-color: var(--ios-fill); border-radius: 11px; }
+html[data-ios="b"] :is(input[type="text"], input[type="number"], input[type="date"], input[type="time"], input[type="search"], input:not([type]), select, textarea):focus { border-color: var(--accent); }
+html[data-ios="b"] .sheet { border-radius: 22px 22px 0 0; }
+
+/* ---------- p: 역량 성장 플래너 ---------- */
+html[data-ios="p"] body { font-family: var(--ios-font); }
+@media (prefers-color-scheme: light) {
+  html[data-ios="p"]:not([data-theme="dark"]) { --page: #f2f2f7; --surface: #ffffff; --card: #ffffff; --grid: #e5e5ea; --border: rgba(60, 60, 67, .13); --blue: #007aff; }
+}
+@media (prefers-color-scheme: dark) {
+  html[data-ios="p"]:not([data-theme="light"]) { --page: #000000; --surface: #1c1c1e; --card: #1c1c1e; --grid: #2c2c2e; --border: rgba(84, 84, 88, .55); --blue: #0a84ff; }
+}
+html[data-ios="p"] :is(.card, .stat-tile, .topic-card, .data-card) { border-color: transparent; border-radius: 18px; }
+html[data-ios="p"] header.top, html[data-ios="p"] nav.tabs { border-bottom-color: var(--border); }
+html[data-ios="p"] nav.tabs { background: color-mix(in srgb, var(--card) 92%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+html[data-ios="p"] .seg { border-color: transparent; background: var(--ios-fill); border-radius: 9px; padding: 2px; }
+html[data-ios="p"] .seg-btn { background: transparent; border-radius: 7px; }
+html[data-ios="p"] .seg-btn.active { background: var(--card); color: var(--ink); box-shadow: var(--ios-thumb); }
+html[data-ios="p"] .field :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]) { border-color: transparent; background-color: var(--ios-fill); border-radius: 10px; }
+
+/* ---------- o: OPIc 스피킹 트레이너 ---------- */
+html[data-ios="o"] body { font-family: var(--ios-font); }
+@media (prefers-color-scheme: light) {
+  html[data-ios="o"]:not([data-theme="dark"]) { --page: #f2f2f7; --surface-1: #ffffff; --grid: #e5e5ea; --border: rgba(60, 60, 67, .13); --card-r: 18px; }
+}
+@media (prefers-color-scheme: dark) {
+  html[data-ios="o"]:not([data-theme="light"]) { --page: #000000; --surface-1: #1c1c1e; --grid: #2c2c2e; --border: rgba(84, 84, 88, .55); --card-r: 18px; }
+}
+html[data-ios="o"] header h1 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+html[data-ios="o"] :is(.card, .tile) { border-color: transparent; }
+html[data-ios="o"] .btn:not(.primary):not(.rec) { border-color: transparent; background: var(--ios-fill); }
+html[data-ios="o"] .btn:not(.primary):not(.rec):hover { background: var(--ios-fill2); }
+html[data-ios="o"] .btn:not(.sm) { border-radius: 999px; }
+html[data-ios="o"] :is(input[type="text"], input[type="number"], select, textarea) { border-color: transparent; background-color: var(--ios-fill); border-radius: 11px; }
+
+/* ---------- g: 우리집 가계부 (이미 아이폰에 가까워서 바탕·글꼴만) ---------- */
+html[data-ios="g"] { --paper: #f2f2f7; --paper-line: #e5e5ea; --shadow: 0 1px 3px rgba(0, 0, 0, .06); }
+html[data-ios="g"] body { background: #f2f2f7; font-family: var(--ios-font); }
+html[data-ios="g"] .seg { background: var(--ios-fill); }
+/* planner: 폰에서 탭 이름이 한 글자씩 꺾이지 않게 가로 스크롤 */
+@media (max-width: 600px) {
+  html[data-ios="p"] .tabs-inner { overflow-x: auto; scrollbar-width: none; padding: 0 12px; gap: 0; }
+  html[data-ios="p"] .tabs-inner::-webkit-scrollbar { display: none; }
+  html[data-ios="p"] .tab-btn { white-space: nowrap; flex: none; padding: 13px 12px; }
+}

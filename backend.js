@@ -133,6 +133,25 @@
     return { doc: docRef, collection: function (p) { return colRef(p); } };
   }
 
+  /* Claude 호출: 키는 서버 함수(ai-config.js의 주소)에만 있고, 여기서는 로그인 증표(ID 토큰)만 보낸다 */
+  function sample(u) {
+    var url = window.AI_ENDPOINT;
+    if (!url) return null;
+    async function ask(body) {
+      var res;
+      try {
+        res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
+      } catch (e) { throw { code: 'unavailable', message: String(e) }; }
+      var data = await res.json().catch(function () { return {}; });
+      if (!res.ok) throw { code: data.code || 'unavailable', message: 'HTTP ' + res.status };
+      return data;
+    }
+    return {
+      english: function (ko) { return ask({ op: 'english', ko: ko }); },
+      feedback: function (o) { return ask({ op: 'feedback', ko: o.ko, en: o.en, attempt: o.attempt }); }
+    };
+  }
+
   function downloads() {
     return {
       save: async function (r) {
@@ -161,7 +180,7 @@
       f.auth.onAuthStateChanged(function (u) { onUser(u); });
     },
     firebaseAdapters: function (u) {
-      return { db: fsDb(u.uid), user: { id: async function () { return u.uid; } }, downloads: downloads(), who: u.email || u.displayName || '로그인됨' };
+      return { sample: sample(u), db: fsDb(u.uid), user: { id: async function () { return u.uid; } }, downloads: downloads(), who: u.email || u.displayName || '로그인됨' };
     },
     signIn: async function () {
       var f = await fbInit(), prov = new firebase.auth.GoogleAuthProvider();

@@ -5,6 +5,13 @@
    - 항목을 추가한 뒤 tools/make-changelog.js를 실행하면 CHANGELOG.md가 자동으로 만들어져요.
    - 허브 위쪽의 버전(v1.4)을 누르면 앱 안에서 이 기록을 볼 수 있어요. */
 self.APP_CHANGELOG = [
+  { ver: '7.0', date: '2026-12-08', kind: 'major', tools: ['답답노트', '습관 루틴'],
+    notes: [
+      '새 도구 "답답노트"(자기계발): 영어로 안 나온 말을 적으면 Claude가 영어 표현을 만들고, 1·4·7·14·30·60일 간격으로 다시 물어봐요.',
+      '복습할 말이 있는 날에는 습관 루틴에 "답답노트 복습"이 떠요. 그날 몫을 다 하면 자동으로 체크돼요.',
+      '영어 만들기와 "내 말 봐주기"는 서버 함수를 만들고 ai-config.js에 주소를 넣어야 켜져요. 방법은 dapdapnote/설정방법.md에 있어요.'
+    ],
+    files: ['dapdap.html', 'ai-config.js', 'index.html', 'backend.js', 'routine.html', 'sw.js', 'version.js', 'CHANGELOG.md(선택)'] },
   { ver: '6.0', date: '2026-12-08', kind: 'major', tools: ['3P 바인더'],
     notes: [
       '바인더를 실제 다이어리처럼 바꾸고, 두 가지 모드 중 골라 쓸 수 있게 했어요. 맨 위 오른쪽 🎨 버튼을 눌러 바꿔요(이 기기에만 적용, 기록은 그대로).',

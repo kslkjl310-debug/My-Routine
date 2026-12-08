@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>답답노트</title>
+<script>
+/* 허브 안에서 열렸을 때: 허브(부모 화면)에게 메시지로 부탁해서 계정 저장소를 쓰고, 다른 영역의 도구로 이동한다.
+   (My Tools Hub의 다른 도구들과 같은 방식) */
+(function () {
+  if (window.parent === window) return;
+  document.documentElement.classList.add('emb');
+  var P = window.parent, seq = 0, pending = {}, subs = {};
+  function post(m) { m.__hub = 1; P.postMessage(m, '*'); }
+  function call(cap, op, args) {
+    return new Promise(function (res, rej) {
+      var id = ++seq; pending[id] = { res: res, rej: rej };
+      post({ id: id, cap: cap, op: op, args: args || [] });
+    });
+  }
+  function docSnap(d) {
+    var body = d.data;
+    return { id: d.id, exists: !!d.exists, metadata: d.metadata || {},
+      data: function () { return body == null ? undefined : JSON.parse(JSON.stringify(body)); } };
+  }
+  function wrap(s) {
+    if (!s) return s;
+    if (s.kind === 'doc') return docSnap(s);
+    var docs = (s.docs || []).map(docSnap);
+    return { docs: docs, size: docs.length, empty: !docs.length, metadata: s.metadata || {}, docChanges: function () { return []; } };
+  }
+  window.addEventListener('message', function (e) {
+    if (e.source !== P) return;
+    var m = e.data; if (!m || !m.__hubr) return;
+    if (m.sub) { var s = subs[m.sub]; if (!s) return; if (m.err) { if (s.err) s.err(m.err); } else s.next(wrap(m.snap)); return; }
+    var p = pending[m.id]; if (!p) return; delete pending[m.id];
+    if (m.err) p.rej(m.err); else p.res(m.val);
+  });
+  function subscribe(kind, path, lim, next, err) {
+    var id = ++seq; subs[id] = { next: next, err: err };
+    post({ sub: id, kind: kind, path: path, lim: lim || null });
+    return function () { delete subs[id]; post({ unsub: id }); };
+  }
+  function docRef(path) {
+    return {
+      id: path.split('/').pop(), path: path,
+      get: function () { return call('db', 'docGet', [path]).then(wrap); },
+      set: function (d) { return call('db', 'docSet', [path, d]); },
+      update: function (d) { return call('db', 'docUpdate', [path, d]); },
+      'delete': function () { return call('db', 'docDel', [path]); },
+      collection: function (sub) { return colRef(path + '/' + sub); },
+      onSnapshot: function (next, err) { return subscribe('doc', path, null, next, err); }
+    };
+  }
+  function colRef(path, lim) {
+    return {
+      path: path,
+      doc: function (id) { return docRef(path + '/' + (id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)))); },
+      limit: function (n) { return colRef(path, n); },
+      get: function () { return call('db', 'colGet', [path, lim || null]).then(wrap); },
+      onSnapshot: function (next, err) { return subscribe('col', path, lim, next, err); }
+    };
+  }
+  var capsP = null;
+  function caps() {
+    if (!capsP) capsP = new Promise(function (res) {
+      var done = false;
+      call('hub', 'caps', []).then(function (c) { done = true; res(c || {}); }, function () { done = true; res({}); });
+      setTimeout(function () { if (!done) res({}); }, 12000);
+    });
+    return capsP;
+  }
+  var api = {
+    use: function (name) {
+      return caps().then(function (c) {
+        if (!c[name]) return null;
+        if (name === 'db') return { doc: docRef, collection: function (p) { return colRef(p); } };
+        if (name === 'user') return {
+          id: function () { return call('user', 'id', []); },
+          isOwner: function () { return false; }, canEdit: function () { return false; }, can: function () { return null; }
+        };
+        if (name === 'sample') return {
+          english: function (ko) { return call('sample', 'english', [ko]); },
+          feedback: function (o) { return call('sample', 'feedback', [o]); }
+        };
+        if (name === 'downloads') return { save: function (r) { return call('downloads', 'save', [{ filename: r.filename, data: r.data }]); } };
+        return null;
+      });
+    }
+  };
+  window.__hubClaude = api;
+  window.__hubNav = function (key) { post({ nav: key }); };
+  window.__hubTools = function () { return call('hub', 'tools', []); };
+  // 도구가 "오늘 이만큼 했다"는 수치를 알려 주면 허브가 계정에 남기고, 루틴이 그 수치로 자동 체크한다
+  window.__hubReport = function (r) { post({ report: r }); };
+})();
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Gaegu:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* VOICE everyday study tool  IDEA a hardcover ruled notebook with bookmark tabs
+   PICTURE the open spread itself: Korean on the left page, English on the right
+   COLOUR deep teal desk, white paper, blue rules, one cover colour per volume  TYPE Gaegu handwriting, Andika, Plex Sans KR  LAYOUT tabs at left, wide spread; phone stacks pages */
+:root{color-scheme:light dark;--bg:light-dark(#17494b,#0b2223);--ink:light-dark(#1e2226,#f1efe8);--paper:light-dark(#fff,#23282b);--soft:light-dark(#5b626a,#b3bac0);--line:light-dark(#c3daf0,#3c4d5c);--red:light-dark(#d1392c,#ff8c7e);--edge:light-dark(#cfd4d9,#505a62);--key:light-dark(#1e2226,#f1efe8);--keyink:light-dark(#fff,#1e2226);--c:#ffd43b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+button,input,textarea,select{font:inherit;color:inherit}button,select{min-height:44px;border:1.5px solid var(--edge);border-radius:8px;background:var(--paper);padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #4a9bf0;outline-offset:2px}
+.pri{background:var(--key);color:var(--keyink);border-color:var(--key);font-weight:700}.txt{border:0;background:none;padding:6px 8px;color:var(--soft);font-size:14px}
+input,textarea{width:100%;border:1.5px solid var(--edge);border-radius:8px;background:var(--paper);padding:10px 12px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.s{font-size:14px;color:var(--soft)}.gap{margin-top:12px}.err{color:var(--red);font-size:14px}h1,h2,p{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.desk{max-width:1160px;margin:auto;padding:22px 20px 100px 12px;display:grid;grid-template-columns:92px minmax(0,1fr)}
+header{grid-column:2;display:flex;gap:12px 24px;align-items:center;justify-content:space-between;margin:0 0 16px}h1{color:#fff;font-size:34px;line-height:1.05;letter-spacing:-.02em;white-space:nowrap;flex:none}.find{position:relative;flex:0 1 260px;color:#fff}.find svg{position:absolute;left:14px;top:13px;pointer-events:none}#q{height:44px;border:1px solid rgb(255 255 255/.35);border-radius:22px;background:rgb(255 255 255/.1);color:#fff;padding:0 14px 0 40px;color-scheme:dark}#q::placeholder{color:rgb(255 255 255/.8)}#q:hover,#q:focus{border-color:#fff}
+#tabs{display:flex;flex-direction:column;gap:8px;padding-top:26px;align-items:flex-end}
+#tabs button{width:78px;min-height:56px;border:0;border-radius:10px 0 0 10px;background:var(--t);color:#1e2226;font-weight:700;padding:4px 6px;text-align:center;line-height:1.25;transition:width .15s}
+#tabs button:hover{width:86px}#tabs button[aria-pressed=true]{width:92px;font-size:18px}#tabs button:disabled{opacity:.4;width:64px}#tabs small{display:block;font-size:13px;font-weight:400}
+.book{border:8px solid var(--c);border-radius:4px 14px 14px 4px;background:var(--paper);min-height:72vh;position:relative}
+.page{padding:26px clamp(16px,3vw,36px) 40px}
+@media(max-width:600px){.desk{grid-template-columns:50px minmax(0,1fr);padding:14px 10px 90px 0}#tabs{gap:6px}#tabs button,#tabs button:hover{width:44px;padding:4px 2px;font-size:14px}#tabs button[aria-pressed=true]{width:50px;font-size:15px}#tabs button:disabled{width:38px}.book{border-width:5px}.page{padding:16px 14px 30px}h1{font-size:24px}header{margin:0 0 12px;gap:14px}.find{flex:1 1 0;max-width:200px}}
+</style>
+<main class="desk"><header><h1>답답노트</h1><div class="find"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5"/><path d="M11.5 11.5L16 16"/></svg><input id="q" type="search" aria-label="모든 권에서 찾기" placeholder="전체 검색"></div></header><nav id="tabs" aria-label="책갈피"></nav><div class="book">
+<style>
+.big{font:700 34px/1.3 Gaegu,"IBM Plex Sans KR",sans-serif;text-wrap:balance}
+.four{font:24px/64px Andika,sans-serif;margin:18px 0;min-height:64px;padding:0 4px;background:repeating-linear-gradient(transparent 0 11px,var(--line) 11px 12px,transparent 12px 26px,var(--line) 26px 27px,transparent 27px 39px,var(--red) 39px 40px,transparent 40px 52px,var(--line) 52px 53px,transparent 53px 64px)}
+.top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:18px}.top b{font-size:20px}
+.grades{display:flex;gap:8px;margin-top:20px}.grades button{flex:1;padding:10px 4px;font-weight:700}.grades span{display:block;font-size:13px;font-weight:400}
+.ipa{font:18px/1.5 Andika,sans-serif;color:var(--soft)}.foot{border-top:1.5px solid var(--line);margin:36px 0 0;padding-top:18px}.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;margin:8px 0}.week b{display:block;font-size:20px;color:var(--ink)}
+</style>
+<section class="page" id="pT"><div id="card"><p class="s">노트를 불러오는 중…</p></div>
+<div class="foot"><p class="s">앞으로 7일 동안 복습할 개수</p><div class="week" id="week"></div><p class="s" id="sum"></p>
+<details><summary class="s" style="padding:12px 0;cursor:pointer">복습 간격 바꾸기</summary><label for="iv" class="s">적은 날부터 며칠 뒤에 복습할지 (쉼표로 구분)</label><div class="row"><input id="iv" style="flex:1"><button id="ivs">저장</button></div></details>
+<details><summary class="s" style="padding:12px 0;cursor:pointer">백업 · 불러오기</summary><div class="row"><label class="s" for="imp">불러오기 파일 (.json)</label><input type="file" id="imp" accept=".json"><button id="exp">백업 파일 저장</button></div></details></div></section>
+<section class="page" id="pR" hidden></section>
+<style>
+#pV{padding-inline:0}.vh{padding:0 clamp(14px,3vw,36px);display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;justify-content:space-between}.vh input#vn{border-color:transparent;padding:4px 0;font-size:26px;font-weight:700;width:auto;flex:1 1 200px}.vh input#vn:hover{border-bottom-color:var(--edge)}
+.bar{height:10px;border-radius:5px;background:color-mix(in srgb,var(--line) 45%,transparent);margin:8px clamp(14px,3vw,36px) 18px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c)}
+.sp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1.5px solid var(--line)}.sp>*{padding:14px clamp(14px,3vw,36px)}.sp>:first-child{border-right:2px solid var(--red);background:linear-gradient(to left,color-mix(in srgb,var(--ink) 7%,transparent),transparent 34px)}.sp>:last-child{background:linear-gradient(to right,color-mix(in srgb,var(--ink) 7%,transparent),transparent 34px)}
+.hd{border-top:1.5px solid var(--line);font-weight:700}.hd>*{padding-block:8px}
+#ko{border:0;border-radius:0;padding:0 4px;background:repeating-linear-gradient(transparent 0 46px,var(--line) 46px 48px) local;font:700 27px/48px Gaegu,"IBM Plex Sans KR",sans-serif;height:192px;min-height:144px;display:block}
+#ko::placeholder{color:var(--soft);opacity:.45}
+#jot .r{display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.k{font:700 25px/1.35 Gaegu,"IBM Plex Sans KR",sans-serif}.e{font:20px/1.5 Andika,sans-serif}.say{display:inline-flex;gap:6px;align-items:center;margin:6px 0}.full{grid-column:1/-1;border:0!important;background:none!important}.full label{display:block;font-size:14px;margin:6px 0}.empty>*{min-height:72px}
+#toast{position:fixed;left:16px;right:16px;bottom:18px;max-width:440px;margin:auto;background:var(--key);color:var(--keyink);border-radius:10px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;z-index:5}#toast button{background:none;color:inherit;border-color:currentColor;flex:none}
+@media(max-width:600px){.sp{grid-template-columns:minmax(0,1fr)}.sp>:first-child{border-right:0;background:none;padding-bottom:4px}.sp>:last-child{background:none;padding-top:4px}.hd>:last-child,.empty>:last-child{display:none}.big{font-size:28px}.vh input#vn{font-size:22px}}
+</style>
+<section class="page" id="pV" hidden>
+<div class="vh"><input id="vn" aria-label="노트 이름" maxlength="30"><b id="vc"></b><div class="row"><select id="rn" aria-label="문제 수"><option value="10">10문제</option><option value="20">20문제</option><option value="50">50문제</option><option value="200">전부</option></select><button class="pri" id="rs">Random Test</button></div></div>
+<div class="bar"><i id="bar"></i></div>
+<div class="sp hd"><div>영어로 안 나온 말</div><div>이제는 할 수 있는 말</div></div>
+<form id="jot" class="sp"><div><label class="s" for="ko" id="kol"></label><textarea id="ko" maxlength="400" placeholder="괜히 말했나 봐"></textarea></div><div class="r"><p class="s" id="hint">문장이든 단어든 그냥 적으세요. 문장은 영어로 바꿔 주고, 단어는 발음 기호와 예문까지 채워 줘요.</p><button class="pri" id="add">노트에 적기</button></div></form>
+<div id="list"></div></section>
+</div></main><div id="toast" role="status" hidden><span></span><button>되돌리기</button></div>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),today=()=>ymd(new Date());
+const plus=n=>{const d=new Date();return ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+n))};
+let items=[],loaded=false,col=null,cfg=null,ai=null,tts=null,mic=null,iv=[1,4,7,14,30,60],open=false,cur=null,pg='t',back=null,first=true,rt=null,names=[],errs={},attempt='',fb='',key='',edit=null,busy=new Set(),msg='',tm;
+const toast=(t,undo)=>{const b=$('toast');b.hidden=false;b.firstChild.textContent=t;b.lastChild.hidden=!undo;b.lastChild.onclick=()=>{b.hidden=true;undo()};clearTimeout(tm);tm=setTimeout(()=>b.hidden=true,6000)};
+// 오프라인이면 서버 확인이 늦게 오므로, 1.5초가 지나면 기기에 저장된 것으로 보고 넘어간다
+const soon=p=>Promise.race([p,new Promise(r=>setTimeout(r,1500))]);
+const save=async(id,f)=>{try{await soon(col.doc(id).update(f));return true}catch(e){toast('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.');return false}};
+const due=()=>items.filter(x=>!x.done&&x.due<=today()).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:(a.at||0)-(b.at||0));
+const where=x=>`${volOf(x)+1}권 ${x.no}번`;
+const COL=['#ffd43b','#5fd0b5','#ff9a86','#8cc0ff','#cfb0ff','#b5dc62'],vcol=v=>COL[v%6],volOf=x=>Math.floor((x.no-1)/200),last=()=>Math.floor(items.length/200),spk='<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 7v4h3l4 3V4L5 7zM12 6.5a3.5 3.5 0 010 5M14 4a7 7 0 010 10"/></svg>';
+const number=()=>[...items].sort((a,b)=>(a.at||0)-(b.at||0)).map((x,i)=>(x.no=i+1,x));
+const gapFor=s=>s===0?iv[0]:iv[s]-iv[s-1];
+const when=d=>{const n=Math.round((new Date(d+'T00:00')-new Date(today()+'T00:00'))/864e5);return n<=0?'오늘':n===1?'내일':n+'일 뒤'};
+function say(t){const alt=()=>{try{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){toast('이 화면에서는 소리를 낼 수 없어요.')}};tts?tts.speak(t,{language:'en'}).catch(e=>{if(e.code==='not_granted')tts=null;if(!/stop|replac|cancel|abort/.test(e.code||''))alt()}):alt()}
+const why=c=>c==='not_granted'?'이 계정은 영어 만들기가 허용되지 않았어요. 서버의 ALLOWED_EMAIL을 확인해 주세요.':c==='rate_limited'?'Claude 사용량 한도에 걸렸어요. 잠시 뒤 다시 눌러 주세요.':c==='session_expired'?'로그인이 풀렸어요. 다시 로그인해 주세요.':c==='none'?'아직 영어 만들기 서버가 연결되지 않았어요. 직접 써 넣을 수 있어요.':c==='refused'?'이 말은 Claude가 만들어 주지 않았어요. 직접 써 주세요.':'영어를 만들지 못했어요. 다시 눌러 주세요. ('+(c||'unknown')+')';
+async function english(x){
+  if(busy.has(x.id))return;busy.add(x.id);delete errs[x.id];draw();
+  try{ai=ai||await aiP;if(!ai)throw{code:'none'};
+    const r=await ai.english(x.ko);
+    if(!r||!r.en)throw{code:'invalid_json'};const now=items.find(i=>i.id===x.id);
+    if(now&&!now.en){const f={en:String(r.en),alt:String(r.alt||''),tip:String(r.tip||'')};f.kind=r.kind==='w'?'w':'s';f.ipa=f.kind==='w'?String(r.ipa||''):'';if(r.ko&&(f.kind==='w'||!/[가-힣]/.test(x.ko)))f.ko=String(r.ko);if(!await save(x.id,f))throw{code:'save'}}}
+  catch(e){errs[x.id]=why(e?.code)}
+  busy.delete(x.id);key='';draw()}
+async function grade(x,g){
+  const old={step:x.step,due:x.due,done:!!x.done,hist:x.hist||[]};let step=x.step,done=false,d;
+  if(g===2){step++;done=step>=iv.length;d=done?today():plus(gapFor(step))}else{if(g===0)step=0;d=plus(1)}
+  document.querySelectorAll('.grades button').forEach(b=>b.disabled=true);
+  if(await save(x.id,{step,due:d,done,hist:[...old.hist,{d:today(),g}].slice(-60)})){cur=null;open=false;attempt=fb='';try{mic?.stop()?.catch?.(()=>{})}catch(e){}
+    Object.assign(x,{step,due:d,done});toast(done?'이제 내 표현이에요!':when(d)+' 다시 물어볼게요.',()=>save(x.id,old))}
+  key='';draw()}
+
+function ask(x,head,grades){return`<div class="top">${head}</div><p class="big">${esc(x.ko)}</p>`+(!x.en?
+   `<div class="four"></div><p class="s">${busy.has(x.id)?'영어 표현을 만드는 중…':'아직 영어 표현이 없어요.'}</p>${errs[x.id]?`<p class="err">${esc(errs[x.id])}</p>`:''}<div class="row gap">${!busy.has(x.id)?'<button class="pri" data-a="gen">영어 만들기</button>':''}<button data-a="edit">직접 쓰기</button></div>`
+  :!open?`<div class="four"></div><label for="try" class="s">소리 내어 말해 보세요. 써 봐도 좋아요.</label><textarea id="try" rows="2" lang="en">${esc(attempt)}</textarea><div class="row gap"><button class="pri" data-a="open">정답 보기</button>${mic?'<button data-a="mic" id="mic">말로 입력</button>':''}</div>`
+  :`<div class="four" lang="en">${esc(x.en)}</div><div class="row"><button class="say" data-a="say">${spk}발음 듣기</button>${x.ipa?`<span class="ipa">${esc(x.ipa)}</span>`:''}</div>${x.alt?`<p class="gap">${x.kind==='w'?'예문':'이렇게도 말해요'}: <span lang="en">${esc(x.alt)}</span></p>`:''}${x.tip?`<p class="s">${esc(x.tip)}</p>`:''}${attempt?`<p class="gap">내가 한 말: <span lang="en">${esc(attempt)}</span></p>`:''}${fb?`<p class="s">${esc(fb)}</p>`:attempt&&ai?'<button class="gap" data-a="fb">내 말 봐주기</button>':''}<div class="grades">${grades}</div>`)}
+function put(el,h){el.innerHTML=h;const t=$('try');if(t)t.oninput=()=>attempt=t.value}
+function reset(){open=false;attempt=fb='';key='';try{mic?.stop()?.catch?.(()=>{})}catch(e){}}
+function card(){
+  const L=due();let x;
+  if(pg==='t'){x=L.find(i=>i.id===cur)||L[0];if(x&&x.id!==cur){cur=x.id;open=false;attempt=fb=''}}
+  else if(rt){while(rt.i<rt.ids.length&&!(x=items.find(i=>i.id===rt.ids[rt.i])))rt.ids.splice(rt.i,1);cur=x?x.id:null}
+  else return;
+  const k=JSON.stringify([pg,rt,loaded,msg,x&&[x.id,x.no,x.ko,x.en,x.alt,x.tip,x.ipa,x.step,errs[x.id],busy.has(x.id)],open,fb,L.length,items.length,!!ai,!!mic,iv,today()]);if(k===key)return;key=k;
+  $('card').innerHTML='';$('pR').innerHTML='';
+  if(pg!=='t'){const R=$('pR'),n=rt.ids.length,quit='<button data-a="quit">노트로 돌아가기</button>';
+    if(x)put(R,ask(x,`<b>${rt.v+1}권 Random Test</b><span class="row"><span class="s">${rt.i+1} / ${n}</span><button class="txt" data-a="quit">그만하기</button></span>`,'<button data-a="r0">못 말했어요</button><button class="pri" data-a="r1">말했어요</button>'));
+    else{const m=rt.miss.map(i=>items.find(y=>y.id===i)).filter(Boolean);put(R,`<div class="top"><b>${rt.v+1}권 Random Test 결과</b></div><p class="big">${n}개 중 ${n-m.length}개를 말했어요</p>${m.map(y=>`<div class="gap"><div class="k">${esc(y.ko)}</div><div class="e" lang="en">${esc(y.en)}</div></div>`).join('')}<div class="row gap">${m.length?'<button class="pri" data-a="miss">못 말한 것만 다시</button>':''}<button data-a="again">새로 섞어서 다시</button>${quit}</div>`)}return}
+  const C=$('card');
+  if(!loaded){put(C,`<p class="s">${esc(msg||'노트를 불러오는 중…')}</p>`);return}
+  const w='<button class="pri" data-a="write">노트에 적기</button>';
+  if(!x){const next=items.filter(i=>!i.done).sort((a,b)=>a.due<b.due?-1:1)[0];
+    put(C,`<div class="top"><b>오늘의 테스트</b></div><p class="big">${items.length?'오늘 복습할 말이 없어요':'첫 말을 적어 볼까요?'}</p><div class="four" aria-hidden="true"></div><p>${next?`다음 테스트는 ${when(next.due)}, “${esc(next.ko)}”부터예요.`:`적은 날부터 ${iv.join(', ')}일째에 모든 권에서 골라 물어봐요.`}</p><div class="row gap">${w}</div>`);return}
+  put(C,ask(x,`<b>오늘의 테스트</b><span class="s">${where(x)}, ${iv[x.step]}일째 복습, ${L.length}개 남음</span>`,`<button data-a="g0">안 나옴<span>처음부터</span></button><button data-a="g1">버벅임<span>내일 다시</span></button><button class="pri" data-a="g2">바로 나옴<span>${x.step+1>=iv.length?'졸업':gapFor(x.step+1)+'일 뒤'}</span></button>`))}
+function start(v,ids){for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}rt={v,ids:ids.slice(0,+$('rn').value),i:0,miss:[]};reset();draw();scrollTo(0,0)}
+const pool=v=>items.filter(x=>volOf(x)===v&&x.en).map(x=>x.id);
+function go(p){back=null;pg=p;rt=null;edit=null;$('q').value='';$('list').innerHTML='';reset();draw()}
+function notes(){
+  const A=number(),act=A.filter(x=>!x.done),l=last(),v=pg==='t'?l:Math.min(pg,l),V=A.slice(v*200,v*200+200);if(pg!=='t')pg=v;
+  $('tabs').innerHTML=`<button data-p="t" style="--t:#f3f0e6" aria-pressed="${pg==='t'}">오늘<small>${loaded?due().length+'개':''}</small></button>`+Array.from({length:l+1},(_,i)=>`<button data-p="${i}" style="--t:${vcol(i)}" aria-pressed="${pg===i}">${i+1}권<small>${i<l?'완성':A.length-i*200+'개'}</small></button>`).join('')+`<button disabled style="--t:${vcol(l+1)}" title="${l+1}권이 200개로 차면 열려요">${l+2}권</button>`;
+  document.querySelector('.book').style.setProperty('--c',pg==='t'?'#f3f0e6':vcol(v));
+  $('pT').hidden=pg!=='t';$('pR').hidden=pg==='t'||!rt;$('pV').hidden=pg==='t'||!!rt;
+  $('sum').innerHTML=`지금까지 적은 <b>${A.length}</b>개 가운데 <b>${A.length-act.length}</b>개가 내 표현이 됐어요.`;
+  $('week').innerHTML=[0,1,2,3,4,5,6].map(n=>{const d=plus(n);return`<div class="s">${n?'일월화수목금토'[new Date(d+'T00:00').getDay()]:'오늘'}<b>${act.filter(x=>n?x.due===d:x.due<=d).length}</b></div>`}).join('');
+  if(document.activeElement!==$('vn')){$('vn').value=names[v]||'답답노트 '+(v+1)+'권';$('vn').dataset.v=v}
+  $('vc').textContent=V.length+' / 200';$('bar').style.width=V.length/2+'%';$('rs').disabled=!V.some(x=>x.en);const sq=!!$('q').value.trim();$('jot').hidden=sq||v!==l;document.querySelector('.vh').hidden=document.querySelector('.bar').hidden=sq;
+  $('kol').textContent=`${A.length+1}번`;
+  if(edit&&document.querySelector('#list form'))return;
+  const q=$('q').value.trim().toLowerCase(),L=(q?A.filter(x=>(x.ko+' '+(x.en||'')).toLowerCase().includes(q)):V).reverse();
+  $('list').innerHTML=L.map(x=>`<div class="sp" data-id="${esc(x.id)}">`+(edit===x.id?`<form class="full"><label>한글<textarea name="ko">${esc(x.ko)}</textarea></label><label>영어<textarea name="en" lang="en">${esc(x.en)}</textarea></label>${x.kind==='w'?`<label>발음 기호<input name="ipa" value="${esc(x.ipa)}"></label>`:''}<label>${x.kind==='w'?'예문':'다른 표현'}<input name="alt" value="${esc(x.alt)}"></label><label>메모<input name="tip" value="${esc(x.tip)}"></label><div class="row"><button class="pri">저장</button><button type="button" data-a="cancel">취소</button></div></form>`
+   :`<div><p class="s">${q?where(x):x.no+'번'}${x.at?', '+new Date(x.at).toLocaleDateString('ko-KR',{month:'long',day:'numeric'}):''}</p><div class="k">${esc(x.ko)}</div><p class="s">${x.done?'내 표현이 됐어요':`${x.step+1}/${iv.length}단계, 복습 ${when(x.due)}`}</p><div class="row" style="margin-left:-8px;gap:0"><button class="txt" data-a="edit">고치기</button>${x.done?'<button class="txt" data-a="re">다시 복습</button>':''}<button class="txt" data-a="del">지우기</button></div></div><div>${x.en?`<div class="e" lang="en">${esc(x.en)}</div><div class="row"><button class="say" data-a="say">${spk}발음 듣기</button>${x.ipa?`<span class="ipa">${esc(x.ipa)}</span>`:''}</div>${x.alt?`<p lang="en">${esc(x.alt)}</p>`:''}${x.tip?`<p class="s">${esc(x.tip)}</p>`:''}`:busy.has(x.id)?'<p class="s">영어 만드는 중…</p>':`${errs[x.id]?`<p class="err">${esc(errs[x.id])}</p>`:''}<button class="pri" data-a="gen">영어 만들기</button>`}</div>`)+'</div>').join('')+(q&&!L.length?'<p class="s" style="padding:14px 20px">찾는 말이 없어요.</p>':'')+(q?'':'<div class="sp empty"><div></div><div></div></div>'.repeat(Math.max(0,4-L.length)))}
+// 루틴의 "답답노트 복습": 날짜별로 해야 할 개수(planKm)와 한 개수(value)를 허브에 알린다. 앱을 안 연 날에도 뜨도록 14일 앞까지 알린다.
+let sent={};
+function report(){if(!loaded||!window.__hubReport)return;const t=today(),graded=items.filter(x=>(x.hist||[]).some(h=>h.d===t)).length;
+  for(let n=0;n<14;n++){const d=plus(n),wait=items.filter(x=>!x.done&&x.due<=d&&!(x.hist||[]).some(h=>h.d===d)).length,r={date:d,value:n?0:graded,planKm:n?wait:wait+graded,planKind:'답답노트 복습'},k=r.value+'/'+r.planKm;if(sent[d]!==k){sent[d]=k;window.__hubReport(r)}}}
+$('exp').onclick=async()=>{const data=JSON.stringify({app:'dapdapnote',items}),name='답답노트-백업-'+today()+'.json',dl=await use('downloads');if(dl)dl.save({filename:name,data});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click()}};
+$('imp').onchange=async()=>{const f=$('imp').files[0];$('imp').value='';if(!f)return;if(!col){toast('노트를 불러온 뒤에 할 수 있어요.');return}
+  try{const L=JSON.parse(await f.text()).items;let n=0;for(const o of L){if(!o||!o.ko||!/^[\w-]{1,60}$/.test(o.id||'')||items.some(i=>i.id===o.id))continue;
+    const x={ko:String(o.ko),en:String(o.en||''),alt:String(o.alt||''),tip:String(o.tip||''),ipa:String(o.ipa||''),kind:o.kind==='w'?'w':'s',step:o.step|0,due:/^\d{4}-\d{2}-\d{2}$/.test(o.due)?o.due:plus(1),done:!!o.done,at:Number(o.at)||Date.now(),hist:Array.isArray(o.hist)?o.hist.slice(-60):[]};await soon(col.doc(o.id).set(x));n++}
+    toast(n?n+'개를 불러왔어요.':'새로 불러올 말이 없어요.')}catch(e){toast('불러오지 못했어요. 파일을 확인해 주세요.')}};
+function draw(){number();if(first&&loaded){first=false;pg=due().length?'t':last()}notes();card();report()}
+$('tabs').onclick=e=>{const b=e.target.closest('[data-p]');if(b)go(b.dataset.p==='t'?'t':+b.dataset.p)};$('q').oninput=()=>{const q=$('q').value.trim();edit=null;$('list').innerHTML='';if(q&&(pg==='t'||rt)){back={pg,rt};if(pg==='t')pg=last();rt=null}else if(!q&&back){pg=back.pg;rt=back.rt;back=null;key=''}draw()};$('rs').onclick=()=>start(pg,pool(pg));
+$('ko').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('jot').requestSubmit()}};
+$('jot').onsubmit=async e=>{e.preventDefault();const ko=$('ko').value.trim();if(!ko||$('add').disabled)return;if(!col){toast(msg||'노트를 불러온 뒤에 적을 수 있어요.');return}
+  const id='n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),x={ko,kind:'s',ipa:'',en:'',alt:'',tip:'',step:0,due:plus(iv[0]),at:Date.now(),done:false,hist:[]};$('add').disabled=true;
+  try{await soon(col.doc(id).set(x));$('ko').value='';if(!items.find(i=>i.id===id))items.push({...x,id});back=null;edit=null;$('list').innerHTML='';pg=Math.floor((items.length-1)/200);$('q').value='';toast(items.length%200?'적었어요. '+when(x.due)+' 물어볼게요.':items.length/200+'권을 200개로 완성했어요!');draw();english({...x,id})}catch(err){toast('저장하지 못했어요. 다시 눌러 주세요.')}$('add').disabled=false};
+document.onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,host=b.closest('[data-id]'),x=items.find(i=>i.id===(host?host.dataset.id:cur));
+  if(a==='write'){go(last());$('ko').focus()}
+  else if(a==='quit')go(pg);else if(a==='again')start(rt.v,pool(rt.v));else if(a==='miss')start(rt.v,[...rt.miss]);
+  else if(a==='mic'){if(b.textContent==='말 끝내기')mic.stop().catch(()=>{});else mic.start().catch(er=>{if(er.code==='not_granted'){mic=null;b.remove()}})}
+  else if(a==='cancel'){edit=null;$('list').innerHTML='';notes()}
+  else if(!x)return;
+  else if(a==='open'){open=true;if(mic){try{await mic.stop()}catch(er){}}draw()}
+  else if(a==='say')say(x.en);else if(a==='gen')english(x);
+  else if(a==='r0'||a==='r1'){if(a==='r0')rt.miss.push(x.id);rt.i++;reset();draw()}
+  else if(a==='edit'){go(volOf(x));edit=x.id;$('list').innerHTML='';notes();document.querySelector('#list form [name=en]')?.focus()}
+  else if(a[0]==='g')grade(x,+a[1]);
+  else if(a==='re')save(x.id,{step:0,due:plus(iv[0]),done:false});
+  else if(a==='del'){const{id,...d}=x;try{await soon(col.doc(id).delete());toast('지웠어요.',()=>col.doc(id).set(d).catch(()=>toast('되돌리지 못했어요.')))}catch(er){toast('지우지 못했어요.')}}
+  else if(a==='fb'){b.disabled=true;const at=attempt;try{const r=await ai.feedback({ko:x.ko,en:x.en,attempt:at});if(cur===x.id){fb=r.text;draw()}}catch(er){b.disabled=false;toast('지금은 봐주지 못했어요.')}}};
+$('list').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),id=edit,v=n=>String(f.get(n)||'').trim();if(!v('ko'))return;const o={ko:v('ko'),en:v('en'),alt:v('alt'),tip:v('tip')};if(f.has('ipa'))o.ipa=v('ipa');if(await save(id,o)){Object.assign(items.find(i=>i.id===id)||{},o);edit=null;$('list').innerHTML='';draw()}};
+$('iv').value=iv.join(', ');
+$('vn').onchange=async()=>{if(!cfg)return;const v=+$('vn').dataset.v,n=[...names];while(n.length<=v)n.push('');n[v]=$('vn').value.trim();try{await soon(cfg.set({iv,names:n}));names=n}catch(e){toast('이름을 저장하지 못했어요.')}};
+$('ivs').onclick=async()=>{const n=[...new Set($('iv').value.split(/[\s,]+/).map(Number).filter(v=>Number.isInteger(v)&&v>0&&v<=730))].sort((a,b)=>a-b);if(!n.length||!cfg){toast(cfg?'1, 4, 7처럼 숫자로 적어 주세요.':'노트를 불러온 뒤에 바꿀 수 있어요.');return}try{await soon(cfg.set({iv:n,names}));iv=n;draw();toast('다음 복습부터 이 간격으로 물어볼게요.')}catch(e){toast('저장하지 못했어요.')}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){key='';if(!$('try')?.value)draw();else key='x'}});
+const CL=window.__hubClaude||window.claude;
+const use=n=>CL?.use?CL.use(n).catch(()=>null):Promise.resolve(null);
+const aiP=use('sample');aiP.then(v=>{ai=v;key='';draw()});
+{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(SR){let rec=null;const label=on=>{const b=$('mic');if(b)b.textContent=on?'말 끝내기':'말로 입력'};
+  mic={start:async()=>{rec=new SR();rec.lang='en-US';rec.continuous=true;rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const t=$('try');if(t&&e.results[i].isFinal){attempt=(t.value+' '+e.results[i][0].transcript).trim();t.value=attempt}}};rec.onerror=e=>{if(e.error==='not-allowed')toast('마이크 사용을 허용해 주세요.')};rec.onend=()=>label(false);rec.start();label(true)},stop:async()=>{rec?.stop()}}}}
+(async()=>{const bad=t=>{if(!loaded){msg=t;draw()}},t=setTimeout(()=>bad('연결이 늦어지고 있어요. 인터넷을 확인해 주세요.'),10000);
+  const[db,user]=await Promise.all([use('db'),use('user')]),id=await user?.id();if(!db||!id){clearTimeout(t);bad('이 화면에서는 노트를 저장할 수 없어요. My Tools 앱 안에서 열어 주세요.');return}
+  cfg=db.doc('data/users/'+id+'/dapdap-settings');cfg.onSnapshot(s=>{const n=s.exists&&s.data().iv;if(s.exists&&Array.isArray(s.data().names))names=[...s.data().names];if(Array.isArray(n)&&n.length&&n.every(Number.isInteger)){iv=n;$('iv').value=iv.join(', ')}draw()},()=>{});
+  const c=db.collection('data/users/'+id+'/dapdap/items');
+  c.onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length&&!loaded)return;clearTimeout(t);col=c;loaded=true;items=s.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x.ko);items.forEach(x=>x.step=Math.min(Math.max(0,x.step|0),iv.length-(x.done?0:1)));draw()},()=>{clearTimeout(t);bad('노트를 불러오지 못했어요. 페이지를 다시 열어 주세요.')})})();
+}</script></body></html>

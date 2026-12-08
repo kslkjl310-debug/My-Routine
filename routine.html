@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-ios="b">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -372,6 +372,7 @@ html.emb .sheet { border-radius: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
 </style>
+<link rel="stylesheet" href="ios.css">
 </head>
 <body>
 <div class="app" id="app" data-tab="today" data-wide="false">
@@ -481,7 +482,7 @@ html.emb .sheet { border-radius: 18px; }
         return { id: String(r.id || uid()), name: String(r.name || '루틴'), link: LINK_NAMES[r.link] ? r.link : 'none', goal: Number(r.goal) || 0, time: r.time || '', days: Array.isArray(r.days) && r.days.length ? r.days.map(Number) : [0, 1, 2, 3, 4, 5, 6], created: r.created || todayKey(), ended: r.ended || '', tool: r.tool || '', mode: r.mode === 'week' || r.mode === 'plan' ? r.mode : '' };
       }) : [],
       logs: s.logs || {}, metrics: s.metrics || {}, notes: s.notes || {},
-      hideIntro: !!s.hideIntro, remind: s.remind !== false
+      hideIntro: !!s.hideIntro, remind: s.remind !== false, dapdap: !!s.dapdap
     };
   }
   function readLocal() {
@@ -535,6 +536,7 @@ html.emb .sheet { border-radius: 18px; }
       db.doc('data/users/' + id + '/hub-activity').onSnapshot(function (s) {
         var ad = s.exists ? (s.data() || {}) : {};
         activity = ad.days || {}; meas = ad.meas || {}; planMap = ad.plan || {}; wkMap = ad.wk || {};
+        addDapdap();
         renderToday(); renderStats();
       }, function () {});
       db.doc('data/users/' + id + '/verse-memory').onSnapshot(function (s) {
@@ -543,6 +545,15 @@ html.emb .sheet { border-radius: 18px; }
         renderToday();
       }, function () {});
     } catch (e) { remote = null; setSync('local'); }
+  }
+  // 답답노트에 복습할 말이 처음 생기면 "답답노트 복습" 루틴을 한 번만 넣는다(지우면 다시 넣지 않는다)
+  function addDapdap() {
+    if (state.dapdap) return;
+    if (!Object.keys(planMap).some(function (k) { return (planMap[k] || {}).dapdap; })) return;
+    state.dapdap = true;
+    if (!state.routines.some(function (x) { return x.tool === 'dapdap'; }))
+      state.routines.push({ id: uid(), name: '답답노트 복습', link: 'tool', goal: 0, time: '', days: [0, 1, 2, 3, 4, 5, 6], created: todayKey(), ended: '', tool: 'dapdap', mode: 'plan' });
+    commit();
   }
   async function initTools() {
     try { if (window.__hubTools) { toolList = (await window.__hubTools()) || []; renderAll(); } } catch (e) {}

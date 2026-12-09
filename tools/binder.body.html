@@ -836,6 +836,8 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
     'opic': { tool: 'opic', name: '연습한 문장', unit: '문장', kind: 'sum' },
     'opic:known': { tool: 'opic', name: '외운 문장 (총)', unit: '문장', kind: 'level', fn: function () { var rec = (((srcOf('opic') || {}).quiz) || {}).rec || {}; return Object.keys(rec).filter(function (k) { return rec[k] && +rec[k].st >= 3; }).length; } },
     'training': { tool: 'training', name: '훈련 시간', unit: '분', kind: 'sum' },
+    'elec': { tool: 'elec', name: '푼 문제', unit: '문제', kind: 'sum' },
+    'elec:days': { tool: 'elec', name: '문제를 푼 날', unit: '일', kind: 'sum', fn: function (a, b) { var n = 0; eachDay(a, b, function (d) { if (baseVal('elec', d) > 0) n++; }); return n; } },
     'budget:save': { tool: 'budget', name: '저축액 (수입 − 지출)', unit: '원', kind: 'sum', fn: function (a, b) { return arr((srcOf('budget') || {}).entries).reduce(function (s, e) { return e && inR(e.date, a, b) ? s + (e.type === 'income' ? num(e.amount) : e.type === 'expense' ? -num(e.amount) : 0) : s; }, 0); } },
     'budget:spend': { tool: 'budget', name: '지출 (예산 넘지 않기)', unit: '원', kind: 'cap', fn: function (a, b) { return arr((srcOf('budget') || {}).entries).reduce(function (s, e) { return e && e.type === 'expense' && inR(e.date, a, b) ? s + num(e.amount) : s; }, 0); } },
     'routine:rate': { tool: 'routine', name: '습관 달성률', unit: '%', kind: 'rate', fn: function (a, b) { var n = 0, dn = 0; eachDay(a, b, function (d) { (habitsOn(d) || []).forEach(function (x) { n++; if (x.done) dn++; }); }); return n ? Math.round(dn / n * 100) : null; } }
@@ -874,7 +876,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
   // 지금 값 미리 보기: "지금 3권 (독서 체크)"
   function metricHint(key, lv, per) { var v = metricVal(key, lv, per), u = mUnit(key); if (v == null || (u === 'time' && !(v > 0))) return '지금 기록 없음 — ' + ((toolInfo[(M[key] || {}).tool] || {}).name || '도구') + '에 기록하면 자동으로 계산돼요'; return '지금 ' + (u === 'time' ? '예상 ' : '') + fv(v, u) + ' · 저장하면 자동으로 따라가요'; }
   function metricOpts(sel, area, sumOnly) {
-    var order = (AREA_TOOLS[area] || []).concat(['reading', 'running', 'opic', 'bible', 'verse', 'prayer', 'budget', 'routine']), seen = {};
+    var order = (AREA_TOOLS[area] || []).concat(['reading', 'running', 'opic', 'elec', 'bible', 'verse', 'prayer', 'budget', 'routine']), seen = {};
     return order.filter(function (t) { if (seen[t]) return false; seen[t] = 1; return true; }).map(function (t) {
       var ks = Object.keys(M).filter(function (k) { return M[k].tool === t && (!sumOnly || M[k].kind === 'sum'); }); if (!ks.length) return '';
       return '<optgroup label="' + esc((toolInfo[t] || {}).name || (t === 'routine' ? '습관 루틴' : t)) + '">' + ks.map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(M[k].name) + (M[k].unit && M[k].unit !== 'time' ? ' (' + M[k].unit + ')' : '') + '</option>'; }).join('') + '</optgroup>';

@@ -36,6 +36,9 @@ h3 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; margin: 22px 4px
 .spread { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .big { font-size: 40px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.grid3 .stat { padding: 12px 6px; }
+.grid3 .stat b { font-size: 24px; }
 .stat { background: var(--card); border-radius: 18px; padding: 14px; text-align: center; box-shadow: 0 1px 3px rgba(120,75,35,.09); }
 .stat b { display: block; font-size: 28px; font-weight: 800; }
 .bar { height: 8px; background: var(--fill); border-radius: 99px; overflow: hidden; }
@@ -104,7 +107,7 @@ input[type=date], input[type=number] { font: inherit; padding: 8px 12px; border:
 input:focus { outline: 0; border-color: var(--pri); background: var(--card); }
 details summary { cursor: pointer; padding: 6px 0; }
 code { background: var(--fill); border-radius: 6px; padding: 1px 5px; font-size: .9em; overflow-wrap: anywhere; }
-#nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(6, 1fr); border-top: .5px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+#nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(7, 1fr); border-top: .5px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 #nav a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 6px; font-size: 10.5px; font-weight: 500; color: #a29184; text-decoration: none; }
 #nav svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #nav a.act { color: var(--pri); font-weight: 700; }
@@ -129,3 +132,13 @@ code { background: var(--fill); border-radius: 6px; padding: 1px 5px; font-size:
 .hub #nav a:last-child { margin-right: 2px; }
 .hub #nav a.act { background: #fff; color: var(--ink); box-shadow: var(--thumb); }
 .hub #nav svg { display: none; }
+
+/* 유형 노트 */
+.noteq { width: 100%; box-sizing: border-box; font-size: 16px; padding: 11px 14px; border-radius: 12px; border: 0; background: var(--fill); color: var(--ink); margin: 6px 0 10px; }
+.seg { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px; }
+.seg button { flex: none; padding: 7px 13px; font-size: 14px; }
+.seg button.on { background: var(--pri); color: #fff; }
+.note summary { display: flex; flex-direction: column; gap: 6px; list-style: none; }
+.note summary::-webkit-details-marker { display: none; }
+.note-t { font-weight: 700; }
+.note .chips { display: flex; flex-wrap: wrap; gap: 6px; }

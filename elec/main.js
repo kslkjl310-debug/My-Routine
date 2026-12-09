@@ -476,6 +476,72 @@ function viewWrong() {
   return html;
 }
 
+// ---------------- 화면: 유형 노트 (개념 모아 보기 + 용어 검색) ----------------
+// 문제를 풀지 않고, 유형별로 핵심 개념·공식·암기만 모아 읽는 화면. 해설 데이터만 쓰므로 비용이 없다.
+function noteGroups() {
+  const m = new Map();
+  for (const q of app.bank.list) {
+    if (q.status !== 'ok') continue;
+    const k = q.subject + '|' + q.type;
+    if (!m.has(k)) m.set(k, { subject: q.subject, type: q.type, units: new Set(), qs: [] });
+    const g = m.get(k);
+    g.units.add(q.unit);
+    g.qs.push(q);
+  }
+  const uniq = (arr) => [...new Set(arr.filter(Boolean))];
+  return [...m.values()].map((g) => {
+    const xs = g.qs.map((q) => q.explanation || {});
+    const formulas = [];
+    for (const x of xs) for (const f of x.formulas || []) if (!formulas.some((y) => y.expr === f.expr)) formulas.push(f);
+    const note = {
+      ...g,
+      concepts: uniq(xs.map((x) => x.concept)).slice(0, 2),
+      formulas: formulas.slice(0, 6),
+      wrong: uniq(xs.flatMap((x) => x.wrongPoints || [])).slice(0, 4),
+      memos: uniq(xs.map((x) => x.memo)).slice(0, 4),
+      refs: uniq(xs.map((x) => x.reference)).slice(0, 3),
+    };
+    note.text = [g.type, ...g.units, ...note.concepts, ...formulas.flatMap((f) => [f.expr, f.where]), ...note.wrong, ...note.memos].join(' ').toLowerCase();
+    return note;
+  }).sort((a, b) => b.qs.length - a.qs.length);
+}
+
+function noteListHTML() {
+  const { subject, q } = app.ui.notes;
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const stats = E.typeStats(app.bank, app.state.progress);
+  const accOf = {};
+  for (const t of Object.values(stats)) accOf[t.subject + '|' + t.type] = t;
+  let list = noteGroups().filter((g) => (terms.length ? true : g.subject === subject) && terms.every((t) => g.text.includes(t)));
+  const head = terms.length ? `<p class="small muted">모든 과목에서 "${esc(q)}" 검색 — ${list.length}개 유형</p>` : '';
+  if (!list.length) return head + '<div class="card"><p class="muted">찾는 내용이 없습니다. 다른 낱말로 검색해 보세요 (예: 비유전율, 슬립, 접지).</p></div>';
+  return head + list.map((g) => {
+    const s = accOf[g.subject + '|' + g.type];
+    const acc = s?.attempts ? `<span class="chip ${s.acc < 0.4 ? 'bad' : s.acc < 0.6 ? 'warn' : 'ok'}">정답률 ${pct(s.acc)}</span>` : '';
+    return `<details class="card note">
+      <summary><span class="note-t">${esc(g.type)}</span><span class="chips"><span class="chip">${esc(SN[g.subject])}</span><span class="chip round">${g.qs.length}문제</span>${acc}</span></summary>
+      <div class="expl">
+        <p class="small muted">${esc([...g.units].join(' · '))}</p>
+        ${g.concepts.length ? `<b>핵심 개념</b>${g.concepts.map((c) => `<p class="concept">${esc(c)}</p>`).join('')}` : ''}
+        ${g.formulas.length ? `<b>공식</b>${g.formulas.map((f) => `<div class="formula">$$${esc(f.expr)}$$${f.where ? `<div class="where">${esc(f.where)}</div>` : ''}</div>`).join('')}` : ''}
+        ${g.wrong.length ? `<b>오답 포인트</b><ul>${g.wrong.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
+        ${g.memos.map((s) => `<div class="memo">📌 ${esc(s)}</div>`).join('')}
+        ${g.refs.length ? `<p class="small muted">근거: ${esc(g.refs.join(' / '))}</p>` : ''}
+        <button class="pri wide" data-act="wrong-type" data-s="${g.subject}" data-t="${esc(g.type)}" data-all="1">이 유형 문제 풀기 (${g.qs.length})</button>
+      </div></details>`;
+  }).join('');
+}
+
+function viewNotes() {
+  if (!app.bank.list.length) return noBank();
+  const n = (app.ui.notes ||= { subject: 'CC', q: '' });
+  return `<h2>유형 노트</h2>
+  <p class="muted small">문제를 풀기 전에 유형별 개념·공식을 훑어보세요. 모르는 낱말은 아래에서 검색합니다.</p>
+  <input type="search" id="noteq" class="noteq" placeholder="낱말 검색 (예: 비유전율, 슬립, 접지)" value="${esc(n.q)}" autocomplete="off">
+  <div class="seg" id="noteseg">${E.SUBJECTS.map((s) => `<button data-act="note-subj" data-s="${s}" class="${s === n.subject && !n.q ? 'on' : ''}">${esc(SN[s])}</button>`).join('')}</div>
+  <div id="notelist">${noteListHTML()}</div>`;
+}
+
 // ---------------- 화면: 통계 ----------------
 function viewStats() {
   if (!app.bank.list.length) return noBank();
@@ -492,8 +558,12 @@ function viewStats() {
   const freq = [...ts].sort((a, b) => b.freq - a.freq).slice(0, 20);
   const totalAtt = E.SUBJECTS.reduce((n, s) => n + ss[s].attempts, 0);
   const totalOk = E.SUBJECTS.reduce((n, s) => n + ss[s].correct, 0);
+  // 현재 사이클(마무리 단계면 3사이클) 진행률: 출제 가능한 문제 중 이번 사이클에 한 번이라도 푼 문제 비율
+  const cyc = Math.min(st.meta.cycle, 3);
+  const pool = E.eligibleList(app.bank, cyc);
+  const seen = pool.filter((q) => (st.progress[q.id]?.seen || 0) >= cyc).length;
   return `<h2>통계</h2>
-  <div class="grid2"><div class="stat"><b>${totalAtt}</b><span class="small muted">총 풀이</span></div><div class="stat"><b>${pct(totalAtt ? totalOk / totalAtt : null)}</b><span class="small muted">전체 정답률</span></div></div>
+  <div class="grid3"><div class="stat"><b>${totalAtt}</b><span class="small muted">총 풀이</span></div><div class="stat"><b>${pct(totalAtt ? totalOk / totalAtt : null)}</b><span class="small muted">전체 정답률</span></div><div class="stat"><b>${pct(pool.length ? seen / pool.length : null)}</b><span class="small muted">${cyc}사이클 진행률<br>${seen} / ${pool.length}</span></div></div>
   <h3>과목별 정답률</h3>
   <div class="card"><table><tr><th>과목</th><th class="num">풀이</th><th class="num">정답률</th><th class="num">문항</th></tr>${subj}</table>
   <p class="small muted">찍은 문제는 오답으로 셉니다. 40% 미만(빨강)은 약한 과목으로 더 많이 출제됩니다.</p></div>
@@ -540,7 +610,7 @@ function viewSettings() {
 }
 
 // ---------------- 라우터 ----------------
-const VIEWS = { today: viewToday, solve: viewSolve, mock: viewMock, wrong: viewWrong, stats: viewStats, settings: viewSettings };
+const VIEWS = { today: viewToday, solve: viewSolve, notes: viewNotes, mock: viewMock, wrong: viewWrong, stats: viewStats, settings: viewSettings };
 function render() {
   if (E.todayKST() !== app.today) { app.ui.idx = null; ensureToday(); }
   const r = (location.hash.slice(1) || 'today').split('?')[0];
@@ -612,6 +682,7 @@ document.addEventListener('click', async (ev) => {
         const ids = E.eligibleList(app.bank, st.meta.cycle).filter((x) => x.type === q.type && x.subject === q.subject && x.id !== q.id).map((x) => x.id);
         return startPractice(ids, '같은 유형');
       }
+      case 'note-subj': ui.notes = { subject: el.dataset.s, q: '' }; break;
       case 'pr-next': ui.practice.pos++; ui.sel = null; ui.guessed = false; ui.lastEvent = null; break;
       case 'pr-exit': ui.practice = null; ui.lastEvent = null; break;
       case 'wrong-one': return startPractice([el.dataset.q], '오답 풀기');
@@ -692,6 +763,16 @@ document.addEventListener('submit', async (ev) => {
   await save(['meta']);
   toast('저장했습니다');
   render();
+});
+
+// 유형 노트 검색: 입력 칸은 그대로 두고 목록만 다시 그린다
+document.addEventListener('input', (ev) => {
+  if (ev.target.id !== 'noteq') return;
+  app.ui.notes.q = ev.target.value.trim();
+  const box = $('#notelist');
+  box.innerHTML = noteListHTML();
+  math(box);
+  document.querySelectorAll('#noteseg button').forEach((b) => b.classList.toggle('on', !app.ui.notes.q && b.dataset.s === app.ui.notes.subject));
 });
 
 document.addEventListener('change', async (ev) => {

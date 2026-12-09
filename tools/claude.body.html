@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ko" data-ios="a">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Claude 공부</title>
+<script>
+/*SHIM*/</script>
+<style>
+  /* Layout: 머리(연속일·저장) → 탭(오늘/코스/슬래시/기록). 오늘 = 다음 과 하나만 크게. 과 = 읽기→따라하기→퀴즈→과제 4단계. */
+  :root {
+    --bg: #f6f6f8; --card: #ffffff; --line: #e8e9ee; --track: #e6e7ec;
+    --ink: #1a1b1f; --ink2: #6b6e7a; --accent: #c8501e; --accent-ink: #ffffff;
+    --accent-soft: #fbece4; --done: #2f9e5f; --done-soft: #e3f5ea; --bad: #b8392b; --bad-soft: #fbe9e6;
+    --h0: #e8e9ee; --h1: #f6d9c9; --h2: #eeb08e; --h3: #df834f; --h4: #c8501e;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", Pretendard, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--font); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 14px 14px 80px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  h1 { margin: 0; font-size: 26px; }
+  h2 { margin: 0 0 6px; font-size: 17px; }
+  .saved { font-size: 12px; color: var(--ink2); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  .btn { border: 1px solid var(--line); background: var(--card); padding: 9px 16px; border-radius: 10px; font-weight: 600; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.done { background: var(--done); border-color: var(--done); color: #fff; }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+  .btn.sm { padding: 5px 11px; font-size: 13px; }
+  .tabs { display: flex; gap: 6px; position: sticky; top: 0; z-index: 5; padding: 6px 0 10px; background: var(--bg); }
+  .tabs button { flex: 1; padding: 9px 4px; border: 1px solid transparent; border-radius: 10px; background: rgba(118,118,128,.12); font-weight: 600; font-size: 14px; }
+  .tabs button[aria-selected="true"] { background: var(--card); border-color: var(--line); color: var(--accent); }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+  .tile .lb { font-size: 12px; color: var(--ink2); display: block; }
+  .tile .v { font-size: 24px; font-weight: 800; }
+  .tile small { font-size: 12px; font-weight: 600; color: var(--ink2); margin-left: 2px; }
+  .bar { height: 8px; background: var(--track); border-radius: 99px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+  .lvtag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+  .where { font-size: 12.5px; color: var(--ink2); }
+  .big { font-size: 21px; font-weight: 800; line-height: 1.3; margin: 8px 0 4px; }
+  .muted { color: var(--ink2); }
+  .steps { display: flex; gap: 6px; margin: 4px 0 12px; }
+  .steps button { flex: 1; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 7px 2px; font-size: 12.5px; font-weight: 600; line-height: 1.25; }
+  .steps button[aria-current="step"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .steps button.ok { color: var(--done); }
+  .body p { margin: 0 0 10px; }
+  .body .li { margin: 0 0 8px; padding-left: 14px; text-indent: -14px; }
+  .body ol { margin: 0 0 10px; padding-left: 22px; }
+  .body ol li { margin-bottom: 8px; }
+  code { background: rgba(118,118,128,.14); padding: 1px 5px; border-radius: 5px; font-size: .92em; }
+  .q { margin: 0 0 16px; }
+  .q b.qt { display: block; margin-bottom: 8px; }
+  .opt { display: block; width: 100%; text-align: left; margin-bottom: 6px; padding: 10px 12px; border: 1px solid var(--line); background: var(--card); border-radius: 10px; }
+  .opt.right { border-color: var(--done); background: var(--done-soft); }
+  .opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+  .why { font-size: 13.5px; color: var(--ink2); margin: 4px 2px 0; }
+  textarea { width: 100%; min-height: 90px; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #fff; resize: vertical; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 12px; }
+  .lvh { display: flex; justify-content: space-between; align-items: baseline; margin: 16px 2px 6px; }
+  .lvh b { font-size: 16px; } .lvh span { font-size: 12.5px; color: var(--ink2); }
+  .ls { display: flex; width: 100%; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px 12px; margin-bottom: 6px; }
+  .ls .n { width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--track); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+  .ls.on .n { background: var(--done); color: #fff; }
+  .ls.next { border-color: var(--accent); }
+  .ls .t { flex: 1; font-weight: 600; font-size: 14.5px; } .ls .sc { font-size: 12px; color: var(--ink2); }
+  .sl { display: grid; grid-template-columns: 120px 1fr; gap: 6px 10px; padding: 9px 2px; border-bottom: 1px solid var(--line); }
+  .sl code { font-weight: 700; justify-self: start; } .sl small { color: var(--ink2); grid-column: 2; }
+  input[type="search"] { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; background: #fff; }
+  .heat { display: grid; grid-template-rows: repeat(7, 14px); grid-auto-flow: column; grid-auto-columns: 14px; gap: 3px; overflow-x: auto; padding-bottom: 4px; }
+  .heat i { border-radius: 3px; background: var(--h0); display: block; }
+  .heat i.l1 { background: var(--h2); } .heat i.l2 { background: var(--h4); } .heat i.f { background: transparent; }
+  .note { font-size: 13px; color: var(--ink2); background: var(--accent-soft); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 14px; z-index: 20; }
+  @media (max-width: 420px) { .sl { grid-template-columns: 1fr; } .sl small { grid-column: 1; } }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111114; --card: #1c1c21; --line: #2e2e36; --track: #34343d; --ink: #f2f2f6; --ink2: #9a9ca8; --accent: #ee8a5a; --accent-ink: #1a1105; --accent-soft: #3a2519; --done-soft: #17301f; --bad-soft: #3a1c18; --bad: #f0786a; --h0: #2a2a31; --h2: #8a4a2c; --h4: #ee8a5a; }
+    textarea, input[type="search"] { background: #121216; }
+    html[data-ios="a"] { --bg: #111114; --card: #1c1c21; --line: #2e2e36; --track: #34343d; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="root"></div>
+<div class="toast" id="toast" hidden></div>
+<script src="claude-lessons.js"></script>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'claude-study-v1', LS = self.CLAUDE_LESSONS || [], LV = self.CLAUDE_LEVELS || [], SL = self.CLAUDE_SLASH || [];
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
+  function fmt(s) { // **굵게**, `코드`, "• " 목록
+    s = esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+    return s.indexOf('• ') === 0 ? '<div class="li">' + s + '</div>' : '<p>' + s + '</p>';
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function dkey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function addDays(k, n) { var p = k.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2] + n); return dkey(d); }
+
+  /* ---------- 저장 ---------- */
+  var state = normalize(null);
+  function normalize(s) { s = s || {}; return { done: s.done || {}, days: s.days || {}, updatedAt: s.updatedAt || 0 }; }
+  function readLocal() { try { var r = localStorage.getItem(KEY); if (r) return normalize(JSON.parse(r)); } catch (e) {} return normalize(null); }
+  function writeLocal() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  var CL = window.__hubClaude || window.claude, remote = null, pushTimer = 0, pushing = false, dirty = false, savedKind = 'local';
+  function setSaved() {
+    var el = $('#saved'); if (!el) return;
+    el.textContent = savedKind === 'busy' ? '저장 중…' : savedKind === 'local' ? '이 기기에만 저장됨' : '저장됨';
+  }
+  function schedulePush() { if (!remote) return; dirty = true; savedKind = 'busy'; setSaved(); clearTimeout(pushTimer); pushTimer = setTimeout(push, 700); }
+  async function push() {
+    if (pushing) { pushTimer = setTimeout(push, 400); return; }
+    if (!dirty || !remote) return;
+    pushing = true; dirty = false;
+    try { await remote.set(clone(state)); if (!dirty) { savedKind = 'ok'; setSaved(); } } catch (e) { savedKind = 'local'; setSaved(); }
+    pushing = false; if (dirty) schedulePush();
+  }
+  async function initRemote() {
+    try {
+      if (!CL || !CL.use) return;
+      var db = await CL.use('db'), user = await CL.use('user');
+      if (!db || !user) return;
+      var id = await user.id(); if (!id) return;
+      remote = db.doc('data/users/' + id + '/claude-study');
+      var snap = await remote.get();
+      if (snap.exists) {
+        var r = normalize(clone(snap.data()));
+        if (r.updatedAt > state.updatedAt) { state = r; writeLocal(); savedKind = 'ok'; render(); }
+        else if (r.updatedAt < state.updatedAt) schedulePush();
+        else { savedKind = 'ok'; setSaved(); }
+      } else if (state.updatedAt > 0) schedulePush();
+      else { savedKind = 'ok'; setSaved(); }
+      report(dkey());
+    } catch (e) { remote = null; }
+  }
+  /* 그날 공부한 시간(분)을 허브에 알려 주면 습관 루틴이 자동 체크할 수 있어요 */
+  function report(d) { try { if (window.__hubReport) window.__hubReport({ date: d, value: (state.days[d] || 0) * 30 }); } catch (e) {} }
+  function commit(d) { state.updatedAt = Date.now(); writeLocal(); schedulePush(); report(d || dkey()); }
+  var toastT = 0;
+  function toast(m) { var el = $('#toast'); el.textContent = m; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 2800); }
+
+  /* ---------- 계산 ---------- */
+  function streaks() {
+    var t = dkey(), cur = 0, k = state.days[t] ? t : addDays(t, -1);
+    while (state.days[k]) { cur++; k = addDays(k, -1); }
+    var ds = Object.keys(state.days).sort(), best = 0, run = 0, prev = '';
+    ds.forEach(function (d) { run = prev && addDays(prev, 1) === d ? run + 1 : 1; if (run > best) best = run; prev = d; });
+    return { cur: cur, best: best };
+  }
+  function nextLesson() { for (var i = 0; i < LS.length; i++) if (!state.done[LS[i].id]) return LS[i]; return null; }
+  function byId(id) { for (var i = 0; i < LS.length; i++) if (LS[i].id === id) return LS[i]; return null; }
+  function doneCount() { return LS.filter(function (l) { return state.done[l.id]; }).length; }
+
+  /* ---------- 화면 ---------- */
+  var tab = 'today', openId = 0, stepNo = 0, picks = {}, memo = '', startedAt = 0, slq = '';
+  var STEPS = [['읽기', '10분'], ['따라하기', '10분'], ['퀴즈', '5분'], ['오늘 과제', '5분']];
+
+  function header() {
+    var st = streaks();
+    return '<div class="head"><h1>Claude 공부</h1><span class="saved" id="saved"></span></div>' +
+      '<div class="tiles"><div class="tile"><span class="lb">연속</span><span class="v">' + st.cur + '<small>일</small></span></div>' +
+      '<div class="tile"><span class="lb">끝낸 과</span><span class="v">' + doneCount() + '<small>/ ' + LS.length + '</small></span></div>' +
+      '<div class="tile"><span class="lb">공부 시간</span><span class="v">' + Math.round(doneCount() * 30 / 60 * 10) / 10 + '<small>시간</small></span></div></div>';
+  }
+  function tabsHtml() {
+    return '<div class="tabs" role="tablist">' + [['today', '오늘'], ['course', '코스'], ['slash', '/ 모음'], ['log', '기록']].map(function (t) {
+      return '<button type="button" role="tab" data-act="tab" data-t="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>';
+  }
+  function lvName(n) { for (var i = 0; i < LV.length; i++) if (LV[i].lv === n) return LV[i].name; return ''; }
+
+  function todayView() {
+    var nx = nextLesson(), t = dkey(), did = state.days[t] || 0, h = '';
+    if (!nx) return '<section class="card"><h2>31일 과정을 모두 마쳤어요 🎉</h2><p>이제 "코스"에서 마음에 남은 과를 다시 읽거나, 새 기능이 나오면 한 가지씩 시도해 보세요. 한 달에 한 번 점검하는 습관을 잊지 마세요.</p></section>';
+    h += '<section class="card"><span class="lvtag">' + nx.lv + '단계 · ' + lvName(nx.lv) + '</span> <span class="where">' + esc(nx.w) + '</span>' +
+      '<div class="big">' + nx.id + '일차. ' + esc(nx.t) + '</div><div class="muted">' + esc(nx.g) + '</div>' +
+      '<div class="bar" style="margin:12px 0 4px"><i style="width:' + (doneCount() / LS.length * 100) + '%"></i></div>' +
+      '<div class="where">30분 = 읽기 10 · 따라하기 10 · 퀴즈 5 · 과제 5' + (did ? ' · 오늘 ' + did + '과 마쳤어요' : '') + '</div>' +
+      '<div class="row"><span></span><button type="button" class="btn primary" data-act="open" data-id="' + nx.id + '">' + (did ? '한 과 더 하기' : '오늘 공부 시작') + '</button></div></section>';
+    h += '<div class="note">하루 한 과(30분)가 기본이에요. 어제 못 했어도 괜찮아요. 순서대로 이어서 가요. 기능 화면은 업데이트로 달라질 수 있으니, 다르면 공식 도움말로 확인해요.</div>';
+    return h;
+  }
+  function courseView() {
+    var nx = nextLesson(), h = '';
+    LV.forEach(function (l) {
+      var ls = LS.filter(function (x) { return x.lv === l.lv; }), dn = ls.filter(function (x) { return state.done[x.id]; }).length;
+      h += '<div class="lvh"><b>' + l.lv + '단계 · ' + esc(l.name) + '</b><span>' + dn + '/' + ls.length + ' · ' + esc(l.desc) + '</span></div>';
+      ls.forEach(function (x) {
+        var d = state.done[x.id];
+        h += '<button type="button" class="ls' + (d ? ' on' : '') + (nx && nx.id === x.id ? ' next' : '') + '" data-act="open" data-id="' + x.id + '"><span class="n">' + (d ? '✓' : x.id) + '</span><span class="t">' + esc(x.t) + '</span><span class="sc">' + (d ? d.score + '/3' : '') + '</span></button>';
+      });
+    });
+    return h;
+  }
+  function slashView() {
+    var q = slq.toLowerCase(), list = SL.filter(function (r) { return !q || (r[0] + ' ' + r[1]).toLowerCase().indexOf(q) >= 0; });
+    return '<section class="card"><h2>/ 명령 모음</h2><p class="muted" style="margin:0 0 10px">입력창에 /를 치면 나오는 명령들이에요. 버전에 따라 없거나 이름이 다를 수 있어요. 21일차에서 자세히 배워요.</p>' +
+      '<input type="search" id="slq" placeholder="명령 검색 (예: 압축, 연결)" value="' + esc(slq) + '" autocomplete="off">' +
+      (list.length ? list.map(function (r) { return '<div class="sl"><code>' + esc(r[0]) + '</code><span>' + esc(r[1]) + '</span><small>' + esc(r[2]) + '</small></div>'; }).join('') : '<p class="muted">찾는 명령이 없어요.</p>') + '</section>';
+  }
+  function logView() {
+    var t = dkey(), cells = '', dow = (new Date().getDay()), start = addDays(addDays(t, -dow), -(17 * 7));
+    for (var c = 0; c < 18 * 7; c++) { var k = addDays(start, c), n = state.days[k] || 0; cells += k > t ? '<i class="f"></i>' : '<i class="' + (n > 1 ? 'l2' : n ? 'l1' : '') + '" title="' + k + ' · ' + n + '과"></i>'; }
+    var st = streaks(), ds = Object.keys(state.days).length, sc = 0, cnt = 0;
+    Object.keys(state.done).forEach(function (id) { sc += state.done[id].score; cnt++; });
+    var weak = LS.filter(function (l) { return state.done[l.id] && state.done[l.id].score < 3; });
+    var h = '<section class="card"><h2>공부한 날</h2><div class="heat">' + cells + '</div><p class="muted" style="margin:8px 0 0">최근 18주 · 연속 ' + st.cur + '일 · 최장 ' + st.best + '일 · 총 ' + ds + '일</p></section>';
+    h += '<section class="card"><h2>퀴즈 평균</h2><p style="margin:0">' + (cnt ? (sc / cnt).toFixed(1) + ' / 3점 (' + cnt + '과)' : '아직 푼 퀴즈가 없어요.') + '</p></section>';
+    h += '<section class="card"><h2>다시 보면 좋은 과</h2>' + (weak.length ? weak.map(function (l) { return '<button type="button" class="ls" data-act="open" data-id="' + l.id + '"><span class="n">' + l.id + '</span><span class="t">' + esc(l.t) + '</span><span class="sc">' + state.done[l.id].score + '/3</span></button>'; }).join('') : '<p class="muted" style="margin:0">퀴즈를 3점 못 받은 과가 여기에 모여요.</p>') + '</section>';
+    return h;
+  }
+  function lessonView() {
+    var L = byId(openId), h = '', d = state.done[L.id];
+    h += '<div class="head"><button type="button" class="btn sm" data-act="close">← 목록</button><span class="saved" id="saved"></span></div>';
+    h += '<section class="card"><span class="lvtag">' + L.lv + '단계 · ' + esc(lvName(L.lv)) + '</span> <span class="where">' + esc(L.w) + '</span><div class="big">' + L.id + '일차. ' + esc(L.t) + '</div><div class="muted">' + esc(L.g) + '</div></section>';
+    h += '<div class="steps">' + STEPS.map(function (s, i) { return '<button type="button" data-act="step" data-n="' + i + '"' + (i === stepNo ? ' aria-current="step"' : '') + '>' + (i + 1) + '. ' + s[0] + '<br>' + s[1] + '</button>'; }).join('') + '</div>';
+    h += '<section class="card body">';
+    if (stepNo === 0) h += L.r.map(fmt).join('');
+    else if (stepNo === 1) h += '<p><b>직접 해 보는 순서예요.</b></p><ol>' + L.s.map(function (x) { return '<li>' + esc(x).replace(/`(.+?)`/g, '<code>$1</code>') + '</li>'; }).join('') + '</ol>';
+    else if (stepNo === 2) {
+      h += L.q.map(function (q, qi) {
+        var p = picks[qi];
+        return '<div class="q"><b class="qt">' + (qi + 1) + '. ' + esc(q[0]) + '</b>' + q[1].map(function (o, oi) {
+          var cls = p == null ? '' : oi === q[2] ? ' right' : oi === p ? ' wrong' : '';
+          return '<button type="button" class="opt' + cls + '" data-act="pick" data-q="' + qi + '" data-o="' + oi + '"' + (p != null ? ' disabled' : '') + '>' + esc(o) + '</button>';
+        }).join('') + (p != null ? '<div class="why">' + (p === q[2] ? '정답! ' : '아쉬워요. ') + esc(q[3]) + '</div>' : '') + '</div>';
+      }).join('');
+    } else {
+      h += '<p><b>오늘 과제</b></p>' + fmt(L.k) + '<p class="muted" style="margin-top:12px">배운 점이나 해 본 결과를 한두 줄 남겨요 (선택).</p><textarea id="memo" placeholder="예: 질문에 조건을 넣으니 답이 짧아졌다">' + esc(memo) + '</textarea>';
+    }
+    h += '</section>';
+    var allQ = L.q.every(function (q, i) { return picks[i] != null; });
+    if (stepNo < 3) h += '<div class="row">' + (stepNo ? '<button type="button" class="btn" data-act="step" data-n="' + (stepNo - 1) + '">이전</button>' : '<span></span>') + '<button type="button" class="btn primary" data-act="step" data-n="' + (stepNo + 1) + '">다음</button></div>';
+    else h += '<div class="row"><button type="button" class="btn" data-act="step" data-n="2">이전</button><button type="button" class="btn done" data-act="finish"' + (allQ ? '' : ' disabled') + '>' + (d ? '다시 완료 기록' : '오늘 공부 끝!') + '</button></div>' + (allQ ? '' : '<p class="muted" style="text-align:right;margin:6px 0 0">퀴즈를 먼저 풀면 완료할 수 있어요.</p>');
+    return h;
+  }
+  function render() {
+    var scrollY = window.scrollY;
+    if (openId) $('#root').innerHTML = lessonView();
+    else $('#root').innerHTML = header() + tabsHtml() + (tab === 'today' ? todayView() : tab === 'course' ? courseView() : tab === 'slash' ? slashView() : logView());
+    setSaved();
+    if (openId && stepNo === 0 || !openId) window.scrollTo(0, openId ? 0 : scrollY);
+  }
+  function openLesson(id) {
+    openId = id; stepNo = 0; picks = {}; var d = state.done[id]; memo = d && d.note || ''; startedAt = Date.now(); render(); window.scrollTo(0, 0);
+  }
+  function finish() {
+    var L = byId(openId), score = 0; L.q.forEach(function (q, i) { if (picks[i] === q[2]) score++; });
+    var t = dkey(), first = !state.done[L.id];
+    var m = $('#memo'); if (m) memo = m.value;
+    state.done[L.id] = { d: t, score: score, note: memo.slice(0, 1000) };
+    if (first) state.days[t] = (state.days[t] || 0) + 1;
+    commit(t); openId = 0; tab = 'today'; render(); window.scrollTo(0, 0);
+    var st = streaks(); toast(first ? L.id + '일차 완료! 퀴즈 ' + score + '/3 · 연속 ' + st.cur + '일' : '기록을 고쳤어요.');
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var a = b.dataset.act, m = $('#memo'); if (m) memo = m.value;
+    if (a === 'tab') { tab = b.dataset.t; render(); }
+    else if (a === 'open') openLesson(+b.dataset.id);
+    else if (a === 'close') { openId = 0; render(); }
+    else if (a === 'step') { stepNo = +b.dataset.n; render(); window.scrollTo(0, 0); }
+    else if (a === 'pick') { picks[b.dataset.q] = +b.dataset.o; render(); }
+    else if (a === 'finish') finish();
+  });
+  document.addEventListener('input', function (e) { if (e.target.id === 'slq') { slq = e.target.value; var p = e.target.selectionStart; render(); var el = $('#slq'); if (el) { el.focus(); el.setSelectionRange(p, p); } } });
+
+  state = readLocal(); render(); initRemote();
+})();
+</script>
+</body>
+</html>

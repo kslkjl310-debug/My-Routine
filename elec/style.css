@@ -142,3 +142,4 @@ code { background: var(--fill); border-radius: 6px; padding: 1px 5px; font-size:
 .note summary::-webkit-details-marker { display: none; }
 .note-t { font-weight: 700; }
 .note .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.note-go { margin-top: 12px; }

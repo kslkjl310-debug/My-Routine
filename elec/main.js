@@ -518,7 +518,7 @@ function noteListHTML() {
   return head + list.map((g) => {
     const s = accOf[g.subject + '|' + g.type];
     const acc = s?.attempts ? `<span class="chip ${s.acc < 0.4 ? 'bad' : s.acc < 0.6 ? 'warn' : 'ok'}">정답률 ${pct(s.acc)}</span>` : '';
-    return `<details class="card note">
+    return `<div class="card note"><details>
       <summary><span class="note-t">${esc(g.type)}</span><span class="chips"><span class="chip">${esc(SN[g.subject])}</span><span class="chip round">${g.qs.length}문제</span>${acc}</span></summary>
       <div class="expl">
         <p class="small muted">${esc([...g.units].join(' · '))}</p>
@@ -527,8 +527,8 @@ function noteListHTML() {
         ${g.wrong.length ? `<b>오답 포인트</b><ul>${g.wrong.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
         ${g.memos.map((s) => `<div class="memo">📌 ${esc(s)}</div>`).join('')}
         ${g.refs.length ? `<p class="small muted">근거: ${esc(g.refs.join(' / '))}</p>` : ''}
-        <button class="pri wide" data-act="wrong-type" data-s="${g.subject}" data-t="${esc(g.type)}" data-all="1">이 유형 문제 풀기 (${g.qs.length})</button>
-      </div></details>`;
+      </div></details>
+      <button class="pri wide note-go" data-act="wrong-type" data-s="${g.subject}" data-t="${esc(g.type)}" data-all="1">이 유형 문제 풀기 (${g.qs.length}문제)</button></div>`;
   }).join('');
 }
 
@@ -536,7 +536,7 @@ function viewNotes() {
   if (!app.bank.list.length) return noBank();
   const n = (app.ui.notes ||= { subject: 'CC', q: '' });
   return `<h2>유형 노트</h2>
-  <p class="muted small">문제를 풀기 전에 유형별 개념·공식을 훑어보세요. 모르는 낱말은 아래에서 검색합니다.</p>
+  <p class="muted small">유형별로 개념·공식을 읽고, 각 카드 아래 <b>문제 풀기</b> 버튼으로 그 유형 문제만 골라 풀 수 있습니다. 모르는 낱말은 검색하세요.</p>
   <input type="search" id="noteq" class="noteq" placeholder="낱말 검색 (예: 비유전율, 슬립, 접지)" value="${esc(n.q)}" autocomplete="off">
   <div class="seg" id="noteseg">${E.SUBJECTS.map((s) => `<button data-act="note-subj" data-s="${s}" class="${s === n.subject && !n.q ? 'on' : ''}">${esc(SN[s])}</button>`).join('')}</div>
   <div id="notelist">${noteListHTML()}</div>`;

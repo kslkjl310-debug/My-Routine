@@ -403,7 +403,7 @@ function viewPractice() {
   const it = pr.items[pr.pos];
   const q = app.bank.byId[it.qid];
   const head = `<div class="spread"><b>${esc(pr.title)} ${pr.pos + 1} / ${pr.items.length}</b><button data-act="pr-exit">✕ 닫기</button></div>
-    <p class="small muted">연습 풀이: 틀리면 오답노트에 들어가고, 복습 단계는 오늘 세트에서만 올라갑니다.</p>`;
+    <p class="small muted">연습 풀이: 오늘 세트의 안 푼 새 문제·복습 칸과 맞바꿔 오늘 진행률에 들어갑니다. 틀리면 오답노트(내일 복습), 복습일이 된 오답은 맞히면 단계가 오릅니다.</p>`;
   const body = questionHTML(q, it.order, { sel: it.ans ? it.ans.choice : app.ui.sel, ans: it.ans, reveal: !!it.ans, locked: !!it.ans, note: app.ui.lastEvent });
   const ctrl = it.ans
     ? `<div class="actions"><button data-act="pr-exit">끝내기</button>${pr.pos + 1 < pr.items.length ? '<button class="pri" data-act="pr-next">다음 ▶</button>' : ''}</div>`
@@ -645,9 +645,10 @@ document.addEventListener('click', async (ev) => {
           const it = pr.items[pr.pos];
           const q = app.bank.byId[it.qid];
           it.ans = { choice: ui.sel, correct: ui.sel === q.answer, guessed: ui.guessed };
-          const r = E.applyAnswer(st, app.bank, q.id, it.ans.correct, ui.guessed, 'practice', app.today);
-          ui.lastEvent = r.ok ? '' : '오답노트에 추가 — 내일 복습';
-          await save(['progress', ...(r.cycleChanged ? ['meta'] : [])]);
+          const r = E.answerPractice(st, app.bank, app.today, q.id, ui.sel, ui.guessed, it.order);
+          const note = r.event === 'graduated' ? '🎓 졸업!' : r.event === 'advanced' ? `복습 단계 ${r.review.stage} — 다음 복습 ${md(r.review.due)}` : r.event === 'wrong' ? '오답노트에 추가 — 내일 복습' : '';
+          ui.lastEvent = [note, r.counted ? '오늘 세트에 반영' : ''].filter(Boolean).join(' · ');
+          await save(['progress', 'day:' + app.today, ...(r.cycleChanged ? ['meta'] : [])]);
         } else {
           const day = st.days[app.today];
           const idx = ui.idx ?? firstOpen(day);

@@ -354,6 +354,37 @@ export function answerItem(state, bank, today, index, choice, guessed, now = Dat
   return { correct, ...applyAnswer(state, bank, it.qid, correct, guessed, it.kind, today, now) };
 }
 
+// 연습 풀이(유형 노트·오답노트·같은 유형 더 풀기)도 오늘 세트에 반영한다.
+// - 오늘 세트에 안 푼 상태로 들어 있는 문제: 그 칸에 답안을 기록한다.
+// - 세트에 없는 문제: 복습일이 된 오답이면 안 푼 복습 칸, 이번 사이클 새 문제면 안 푼 새 문제 칸과 맞바꿔 기록한다 (총량 유지).
+// - 복습 단계는 복습일이 된 오답만 오른다 (같은 날 반복 풀이로 졸업하는 것을 막는다). 틀리면 언제나 단계 0.
+// - 이미 오늘 세트에서 푼 문제, 모의고사 날은 세트에 넣지 않고 오답·정답률에만 반영한다.
+export function answerPractice(state, bank, today, qid, choice, guessed, order, now = Date.now()) {
+  const q = bank.byId[qid];
+  const correct = choice === q.answer;
+  const p = state.progress[qid];
+  const day = state.days[today];
+  const dueReview = !!(p?.review && p.review.due <= today);
+  const isNew = !(p && ((p.seen || 0) >= state.meta.cycle || p.review));
+  const kind = dueReview ? 'review' : isNew ? 'new' : 'practice';
+  if (day && day.mode !== 'mock') {
+    let idx = day.items.findIndex((i) => i.qid === qid);
+    if (idx >= 0 && day.items[idx].ans) idx = -2; // 오늘 이미 푼 문제
+    else if (idx < 0 && kind !== 'practice') {
+      const slot = day.items.findIndex((i) => !i.ans && i.kind === kind);
+      if (slot >= 0) {
+        day.items[slot] = { qid, kind, order: order || day.items[slot].order, ans: null };
+        day.rev = (day.rev || 0) + 1; // 맞바꾼 세트가 동기화에서 이기도록
+        idx = slot;
+      }
+    }
+    if (idx >= 0) {
+      return { ...answerItem(state, bank, today, idx, choice, guessed, now), counted: true };
+    }
+  }
+  return { correct, ...applyAnswer(state, bank, qid, correct, guessed, dueReview ? 'review' : 'practice', today, now), counted: false };
+}
+
 // 사이클 안의 출제 가능 문제를 모두 봤으면(또는 복습 중이면) 다음 사이클
 export function checkCycle(state, bank, today, now = Date.now()) {
   const c = state.meta.cycle;

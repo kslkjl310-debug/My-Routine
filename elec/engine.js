@@ -7,12 +7,16 @@ export const SUBJECT_NAMES = {
 // 1사이클 평일 집중 과목 (getUTCDay 기준: 1=월 … 5=금)
 export const CYCLE1_ROUTINE = { 1: 'CC', 2: 'EM', 3: 'MC', 4: 'PW', 5: 'KEC' };
 
+export const MAX_CYCLE = 2; // 2026-12-15 사용자 변경: 3사이클 → 2사이클 (마감 이후는 마무리 단계)
+export const REVIEW_GAPS = [1, 4, 7]; // 복습 간격(일): 틀린 다음 날, 그 4일 뒤, 그 7일 뒤
+export const PLAN_VERSION = 2;
 export const DEFAULT_SETTINGS = {
   examDate: '2027-02-12',
   dailyCap: 80,
-  cycleDeadlines: { 1: '2027-01-01', 2: '2027-01-19', 3: '2027-02-04' },
-  finaleStart: '2027-02-05',
+  cycleDeadlines: { 1: '2027-01-01', 2: '2027-01-25' },
+  finaleStart: '2027-01-26',
   mockPerSubject: 20,
+  plan: PLAN_VERSION,
 };
 
 const DAY_MS = 86400000;
@@ -58,7 +62,10 @@ function choiceOrder(q, rng) {
 }
 
 // ---------- 상태 ----------
-export function makeBank(questions) {
+// cheatkeys: data/cheatkeys.json 내용({ EM: [{no, title, concept, rep, questionIds}], ... }) 또는 null.
+// 치트키 순서: 과목마다 치트키 순서대로, 치트키 안에서는 대표 문제(rep)가 먼저, 그다음 같은 치트키 문제들.
+// 치트키에 없는 문제는 그 과목의 뒤쪽에 유형(unit/type)별로 묶어 붙인다.
+export function makeBank(questions, cheatkeys = null) {
   const byId = {};
   const list = [];
   for (const q of questions) {
@@ -66,7 +73,35 @@ export function makeBank(questions) {
     byId[q.id] = q;
     list.push(q);
   }
-  return { list, byId };
+  const bank = { list, byId, cheatkeys: cheatkeys || {}, rank: {}, ckOf: {} };
+  for (const s of SUBJECTS) {
+    let n = 0;
+    const seen = new Set();
+    for (const ck of bank.cheatkeys[s] || []) {
+      const ids = [ck.rep, ...(ck.questionIds || [])].filter((id, i, a) => id && byId[id] && a.indexOf(id) === i && !seen.has(id));
+      ids.forEach((id, i) => { seen.add(id); bank.rank[id] = n++; bank.ckOf[id] = { subject: s, no: ck.no, role: i === 0 ? 'rep' : 'type' }; });
+    }
+    const rest = list.filter((q) => q.subject === s && !seen.has(q.id));
+    const groups = new Map();
+    for (const q of rest) { const k = q.unit + '|' + q.type; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(q); }
+    for (const g of groups.values()) for (const q of g) bank.rank[q.id] = n++;
+  }
+  return bank;
+}
+
+// 출제 순서: 1사이클은 치트키 순서 그대로, 2사이클은 과목 안에서 섞는다(고정된 난수라 날마다 같은 순서).
+function orderIndex(bank, cycle) {
+  bank._ord ||= {};
+  if (!bank._ord[cycle]) {
+    const idx = {};
+    for (const s of SUBJECTS) {
+      const ids = bank.list.filter((q) => q.subject === s).sort((a, b) => bank.rank[a.id] - bank.rank[b.id]).map((q) => q.id);
+      const ord = cycle >= 2 ? shuffled(ids, seededRng('cycle' + cycle + ':' + s)) : ids;
+      ord.forEach((id, i) => { idx[id] = i; });
+    }
+    bank._ord[cycle] = idx;
+  }
+  return bank._ord[cycle];
 }
 
 export function newState() {
@@ -89,15 +124,23 @@ export function normalizeState(s) {
   const base = newState();
   if (!s) return base;
   const meta = { ...base.meta, ...(s.meta || {}) };
+  const savedPlan = (meta.settings || {}).plan;
   meta.settings = { ...DEFAULT_SETTINGS, ...(meta.settings || {}) };
   meta.settings.cycleDeadlines = { ...DEFAULT_SETTINGS.cycleDeadlines, ...(meta.settings.cycleDeadlines || {}) };
+  // 2026-12-15 개편: 예전 저장본(3사이클)은 새 일정(2사이클)으로 옮긴다
+  if (!(savedPlan >= PLAN_VERSION)) {
+    meta.settings.cycleDeadlines = { ...DEFAULT_SETTINGS.cycleDeadlines };
+    meta.settings.finaleStart = DEFAULT_SETTINGS.finaleStart;
+    meta.settings.plan = PLAN_VERSION;
+    meta.settingsUpdatedAt = Date.now();
+  }
   return { meta, progress: s.progress || {}, days: s.days || {}, mocks: s.mocks || {} };
 }
 
 export const isActive = (p) => !!(p && p.review);
 
 export function eligibleList(bank, cycle) {
-  return bank.list.filter((q) => q.status === 'ok' && (!q.variantOf || cycle >= 3));
+  return bank.list.filter((q) => q.status === 'ok' && (!q.variantOf || cycle >= 2));
 }
 
 export function activeReviews(state, bank) {
@@ -109,8 +152,21 @@ export function activeReviews(state, bank) {
     });
 }
 
+// 복습 할당량: 오늘 세트와 별개로, 복습일이 된(또는 지난) 오답을 취약 먼저, 그다음 오래 밀린 순으로 돌려준다.
+// 취약 = 오답이 2회 이상이거나 찍은 적이 있는 문제.
+export const isWeak = (p) => !!(p && p.review && ((p.wrong || 0) >= 2 || (p.guessed || 0) > 0));
+export function reviewQueue(state, bank, today) {
+  const rows = activeReviews(state, bank).map((q) => {
+    const p = state.progress[q.id];
+    return { q, p, due: p.review.due, stage: p.review.stage, weak: isWeak(p), isDue: p.review.due <= today, late: Math.max(0, diffDays(p.review.due, today)) };
+  });
+  const due = rows.filter((r) => r.isDue).sort((a, b) => (b.weak - a.weak) || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+  const upcoming = rows.filter((r) => !r.isDue).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+  return { due, upcoming, weakCount: due.filter((r) => r.weak).length, total: rows.length };
+}
+
 export function phaseOf(state, today) {
-  return state.meta.cycle > 3 || today >= state.meta.settings.finaleStart ? 'finale' : 'cycle';
+  return state.meta.cycle > MAX_CYCLE || today >= state.meta.settings.finaleStart ? 'finale' : 'cycle';
 }
 
 // ---------- 통계 ----------
@@ -154,9 +210,8 @@ function weakAcc(st, s) {
 const accKey = (st, s) => weakAcc(st, s) ?? 0.5;
 
 // ---------- 새 문제 풀 ----------
-function newPools(state, bank, cycle, st) {
-  const typeFreq = {};
-  for (const t of Object.values(typeStats(bank, {}))) typeFreq[t.subject + '|' + t.type] = t.freq;
+function newPools(state, bank, cycle) {
+  const ord = orderIndex(bank, cycle);
   const pools = {};
   for (const s of SUBJECTS) pools[s] = [];
   for (const q of eligibleList(bank, cycle)) {
@@ -164,16 +219,7 @@ function newPools(state, bank, cycle, st) {
     if (p && (p.seen >= cycle || isActive(p))) continue;
     if (pools[q.subject]) pools[q.subject].push(q);
   }
-  // 정답률 40~60% 과목은 빈출 유형부터
-  for (const s of SUBJECTS) {
-    const a = weakAcc(st, s);
-    if (a !== null && a >= 0.4 && a < 0.6) {
-      pools[s] = pools[s]
-        .map((q, i) => ({ q, i }))
-        .sort((x, y) => (typeFreq[y.q.subject + '|' + y.q.type] - typeFreq[x.q.subject + '|' + x.q.type]) || x.i - y.i)
-        .map((x) => x.q);
-    }
-  }
+  for (const s of SUBJECTS) pools[s].sort((x, y) => ord[x.id] - ord[y.id]);
   return pools;
 }
 
@@ -188,18 +234,17 @@ export function planOf(state, bank, today) {
   if (phaseOf(state, today) === 'finale') return { mode: 'finale', focus: null };
   const c = state.meta.cycle;
   const wd = weekday(today);
-  if (c >= 3) return wd === 0 ? { mode: 'mock', focus: null } : { mode: 'balanced', focus: null };
   if (c === 1 && CYCLE1_ROUTINE[wd]) return { mode: 'single', focus: CYCLE1_ROUTINE[wd] };
-  if (c === 1 || wd === 0) {
+  if (c === 1) {
     const st = subjectStats(bank, state.progress);
-    const pools = newPools(state, bank, c, st);
+    const pools = newPools(state, bank, c);
     const withNew = weakOrder(st, pools).filter((s) => pools[s].length);
     return { mode: 'single', focus: withNew[0] || weakOrder(st, pools)[0], weakest: true };
   }
   return { mode: 'balanced', focus: null };
 }
 
-// 2·3사이클: 과목당 기본(cap/5=16), 정답률 40% 미만은 1.5배(24)까지. 총량은 cap.
+// 2사이클: 과목당 기본(cap/5=16), 정답률 40% 미만은 1.5배(24)까지. 총량은 cap.
 export function balancedQuotas(cap, st) {
   const base = Math.floor(cap / 5);
   const weakMax = Math.round(base * 1.5);
@@ -236,24 +281,10 @@ export function buildDay(state, bank, today, now = Date.now(), capOverride = nul
   if (plan.mode === 'finale') {
     // 마무리: 남은 오답만, 복습일 이른 순 (아직 날짜가 안 된 것도 당겨서)
     active.slice(0, cap).forEach((q) => push(q, 'review'));
-  } else if (plan.mode === 'mock') {
-    // 3사이클 일요일: 100문제 실전 모의고사 (상한 예외)
-    const per = set.mockPerSubject || 20;
-    const due = active.filter((q) => state.progress[q.id].review.due <= today);
-    for (const s of SUBJECTS) {
-      const picked = due.filter((q) => q.subject === s).slice(0, per);
-      const ids = new Set(picked.map((q) => q.id));
-      const rest = eligibleList(bank, cycle).filter((q) => q.subject === s && !ids.has(q.id));
-      const seen = shuffled(rest.filter((q) => state.progress[q.id]?.attempts), rng);
-      const unseen = shuffled(rest.filter((q) => !state.progress[q.id]?.attempts), rng);
-      picked.forEach((q) => push(q, 'review'));
-      [...seen, ...unseen].slice(0, per - picked.length).forEach((q) => push(q, 'mock'));
-    }
   } else {
-    const due = active.filter((q) => state.progress[q.id].review.due <= today).slice(0, cap);
-    due.forEach((q) => push(q, 'review'));
-    let slots = cap - due.length;
-    const pools = newPools(state, bank, cycle, st);
+    // 오늘 할당량 = 새 문제만 (복습은 reviewQueue로 따로 푼다)
+    let slots = cap;
+    const pools = newPools(state, bank, cycle);
     const take = (s, n) => {
       const got = pools[s].splice(0, Math.max(0, Math.min(n, slots)));
       got.forEach((q) => push(q, 'new'));
@@ -264,10 +295,8 @@ export function buildDay(state, bank, today, now = Date.now(), capOverride = nul
       for (const s of weakOrder(st, pools)) take(s, slots); // 집중 과목이 바닥나면 약한 과목부터
     } else {
       const quota = balancedQuotas(cap, st);
-      const dueBy = {};
-      for (const s of SUBJECTS) dueBy[s] = due.filter((q) => q.subject === s).length;
       const need = {};
-      for (const s of SUBJECTS) need[s] = Math.min(pools[s].length, Math.max(0, quota[s] - dueBy[s]));
+      for (const s of SUBJECTS) need[s] = Math.min(pools[s].length, quota[s]);
       const strong = [...SUBJECTS].sort((a, b) => accKey(st, b) - accKey(st, a));
       let n = SUBJECTS.reduce((x, s) => x + need[s], 0);
       while (n > slots) { const s = strong.find((x) => need[x] > 0); need[s]--; n--; }
@@ -321,21 +350,22 @@ export function applyAnswer(state, bank, qid, correct, guessed, kind, today, now
   const ok = !!correct && !guessed;
   p.attempts++;
   if (ok) p.correct++; else p.wrong++;
+  if (guessed) p.guessed = (p.guessed || 0) + 1;
   // 모의고사는 정답률·오답에만 반영하고 사이클 진도(새 문제 소진)에는 넣지 않는다
   if (kind !== 'mock') p.seen = Math.max(p.seen || 0, state.meta.cycle);
   p.last = today;
   let event = null;
   if (!ok) {
-    p.review = { stage: 0, due: addDays(today, 1) };
+    p.review = { stage: 0, due: addDays(today, REVIEW_GAPS[0]) };
     event = 'wrong';
   } else if (p.review && kind === 'review') {
-    if (p.review.stage >= 2) {
+    if (p.review.stage >= REVIEW_GAPS.length - 1) {
       p.review = null;
       p.graduated = (p.graduated || 0) + 1;
       event = 'graduated';
     } else {
       const stage = p.review.stage + 1;
-      p.review = { stage, due: addDays(today, stage === 1 ? 3 : 7) };
+      p.review = { stage, due: addDays(today, REVIEW_GAPS[stage]) };
       event = 'advanced';
     }
   }
@@ -356,9 +386,10 @@ export function answerItem(state, bank, today, index, choice, guessed, now = Dat
 
 // 연습 풀이(유형 노트·오답노트·같은 유형 더 풀기)도 오늘 세트에 반영한다.
 // - 오늘 세트에 안 푼 상태로 들어 있는 문제: 그 칸에 답안을 기록한다.
-// - 세트에 없는 문제: 복습일이 된 오답이면 안 푼 복습 칸, 이번 사이클 새 문제면 안 푼 새 문제 칸과 맞바꿔 기록한다 (총량 유지).
+// - 세트에 없는 이번 사이클 새 문제: 안 푼 새 문제 칸과 맞바꿔 기록한다 (총량 유지). 마무리 단계에서는 복습 칸과 맞바꾼다.
+// - 복습할 오답(복습 할당량)은 오늘 세트와 별개다. 복습일이 된 것을 맞히면 1·4·7일 단계가 오른다.
 // - 복습 단계는 복습일이 된 오답만 오른다 (같은 날 반복 풀이로 졸업하는 것을 막는다). 틀리면 언제나 단계 0.
-// - 이미 오늘 세트에서 푼 문제, 모의고사 날은 세트에 넣지 않고 오답·정답률에만 반영한다.
+// - 이미 오늘 세트에서 푼 문제는 세트에 넣지 않고 오답·정답률에만 반영한다.
 export function answerPractice(state, bank, today, qid, choice, guessed, order, now = Date.now()) {
   const q = bank.byId[qid];
   const correct = choice === q.answer;
@@ -367,7 +398,7 @@ export function answerPractice(state, bank, today, qid, choice, guessed, order, 
   const dueReview = !!(p?.review && p.review.due <= today);
   const isNew = !(p && ((p.seen || 0) >= state.meta.cycle || p.review));
   const kind = dueReview ? 'review' : isNew ? 'new' : 'practice';
-  if (day && day.mode !== 'mock') {
+  if (day && (kind === 'new' || (kind === 'review' && day.mode === 'finale'))) {
     let idx = day.items.findIndex((i) => i.qid === qid);
     if (idx >= 0 && day.items[idx].ans) idx = -2; // 오늘 이미 푼 문제
     else if (idx < 0 && kind !== 'practice') {
@@ -388,7 +419,7 @@ export function answerPractice(state, bank, today, qid, choice, guessed, order, 
 // 사이클 안의 출제 가능 문제를 모두 봤으면(또는 복습 중이면) 다음 사이클
 export function checkCycle(state, bank, today, now = Date.now()) {
   const c = state.meta.cycle;
-  if (c > 3) return false;
+  if (c > MAX_CYCLE) return false;
   const el = eligibleList(bank, c);
   if (!el.length) return false;
   const done = el.every((q) => {
@@ -410,10 +441,10 @@ export function pace(state, bank, today) {
   const active = activeReviews(state, bank);
   const dueToday = active.filter((q) => state.progress[q.id].review.due <= today).length;
   const base = { cycle: c, cap, activeReviews: active.length, dueToday, examDaysLeft: diffDays(today, set.examDate) };
-  if (phaseOf(state, today) === 'finale') return { ...base, phase: 'finale', goalReached: active.length === 0 && c > 3 };
+  if (phaseOf(state, today) === 'finale') return { ...base, phase: 'finale', goalReached: active.length === 0 && c > MAX_CYCLE };
 
   const st = subjectStats(bank, state.progress);
-  const pools = newPools(state, bank, c, st);
+  const pools = newPools(state, bank, c);
   // 오늘 이미 푼 새 문제는 '오늘 몫'에 포함해서 계산
   const doneTodayNew = (state.days[today]?.items || []).filter((i) => i.kind === 'new' && i.ans).length;
   const remainingNew = SUBJECTS.reduce((n, s) => n + pools[s].length, 0);
@@ -422,12 +453,12 @@ export function pace(state, bank, today) {
   const needNew = daysLeft > 0 ? Math.ceil((remainingNew + doneTodayNew) / daysLeft) : remainingNew + doneTodayNew;
 
   let futureTotal = remainingNew + doneTodayNew;
-  for (let k = c + 1; k <= 3; k++) futureTotal += eligibleList(bank, k).length;
-  const lastDeadline = set.cycleDeadlines[3];
+  for (let k = c + 1; k <= MAX_CYCLE; k++) futureTotal += eligibleList(bank, k).length;
+  const lastDeadline = set.cycleDeadlines[MAX_CYCLE];
   const daysToLast = diffDays(today, lastDeadline) + 1;
   const needOverall = daysToLast > 0 ? Math.ceil(futureTotal / daysToLast) : futureTotal;
 
-  const needToday = needNew + dueToday;
+  const needToday = needNew; // 복습은 오늘 할당량과 따로 센다
   return {
     ...base,
     phase: 'cycle',

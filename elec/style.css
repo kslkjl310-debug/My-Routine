@@ -107,7 +107,7 @@ input[type=date], input[type=number] { font: inherit; padding: 8px 12px; border:
 input:focus { outline: 0; border-color: var(--pri); background: var(--card); }
 details summary { cursor: pointer; padding: 6px 0; }
 code { background: var(--fill); border-radius: 6px; padding: 1px 5px; font-size: .9em; overflow-wrap: anywhere; }
-#nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(7, 1fr); border-top: .5px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+#nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(8, 1fr); border-top: .5px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 #nav a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 6px; font-size: 10.5px; font-weight: 500; color: #a29184; text-decoration: none; }
 #nav svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #nav a.act { color: var(--pri); font-weight: 700; }
@@ -143,3 +143,9 @@ code { background: var(--fill); border-radius: 6px; padding: 1px 5px; font-size:
 .note-t { font-weight: 700; }
 .note .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .note-go { margin-top: 12px; }
+
+/* 치트키 카드 (이론 목록) */
+.ck-card { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; border: 0; cursor: pointer; font: inherit; color: inherit; margin-bottom: 10px; }
+.ck-card .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+a.chip.round { text-decoration: none; }
+@media (max-width: 420px) { #nav a { font-size: 9.5px; } }

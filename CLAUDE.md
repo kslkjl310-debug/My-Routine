@@ -14,6 +14,7 @@
    - 큰 수정(새 도구, 화면 구조 개편, 저장 데이터 형식 변경): 앞 숫자 +1, 뒤 0 (7.4 → 8.0), `kind:'major'`
    - 애매하면 작은 수정. `APP_VERSION`은 맨 위 항목에서 자동으로 정해진다. 버전이 바뀌어야 `sw.js`의 보관본 이름이 바뀌어 폰에 새 파일이 들어간다.
 3. `node tools/make-changelog.js` 로 CHANGELOG.md를 다시 만든다.
+3-1. **`node tools/check.js`로 점검한다**(생성 파일이 원본과 같은지, 스크립트 문법, 버전 기록, sw.js 목록, 개인 파일). 컴퓨터에 Edge/Chrome이 있으면 `--browser`도 붙여 화면을 실제로 열어 오류를 본다. ✗가 하나라도 있으면 고친 뒤 올린다. 이 PC의 저장소는 `.githooks/pre-commit`이 커밋 때 자동으로 돌려요(`git config core.hooksPath .githooks`).
 4. 커밋해서 `main`에 반영한다. 커밋 메시지 첫 줄: `v7.4 습관 루틴: 무엇을 바꿨는지`.
    - `main`에 바로 push할 수 없는 환경이면 PR을 만들고, 사용자에게 "GitHub 앱에서 Merge 버튼을 눌러 주세요"라고 안내한다.
 5. 1~2분 뒤 `curl -s https://kslkjl310-debug.github.io/My-Routine/version.js | head -12`로 새 버전이 보이는지 확인하고, 사용자에게 새 버전 번호와 바뀐 내용을 알린다. "앱을 완전히 닫았다 다시 열면 위쪽에 vX.Y가 보여요."

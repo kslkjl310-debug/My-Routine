@@ -228,6 +228,7 @@ details.dn > summary { list-style: none; cursor: pointer; padding: 11px 14px; fo
 details.dn > summary::-webkit-details-marker { display: none; }
 details.dn > summary::after { content: ' ›'; }
 details.dn[open] > summary::after { content: ' ⌄'; }
+.list > details.dn:first-child > summary { border-top: 0; }
 .list { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 14px; min-height: 62px; }
 .row + .row { border-top: 1px solid var(--line); }
@@ -600,8 +601,10 @@ html.emb .sheet { border-radius: 18px; }
     return out + (cat ? '</optgroup>' : '');
   }
   function listFor(k) { return state.routines.filter(function (r) { return sched(r, k); }); }
+  // 5분 안에 하는 작은 습관(직접 체크·간단 기록)과, 다른 앱 기록으로 저절로 체크되는 루틴(앱 연동)을 나눠서 본다
+  var isAuto = function (r) { return r.link === 'tool'; };
   function dayRate(k) {
-    var l = listFor(k).filter(function (r) { return counts(r, k); });
+    var l = listFor(k).filter(function (r) { return counts(r, k) && !isAuto(r); });
     if (!l.length) return null;
     return l.filter(function (r) { return status(r, k).done; }).length / l.length;
   }
@@ -709,7 +712,7 @@ html.emb .sheet { border-radius: 18px; }
   document.addEventListener('toggle', function (e) { var g = e.target && e.target.dataset && e.target.dataset.g; if (g) dnOpen[g] = e.target.open; }, true);
   function renderToday() {
     var k = viewKey, isToday = k === todayKey();
-    var list = listFor(k), done = list.filter(function (r) { return status(r, k).done; }).length;
+    var all = listFor(k), list = all.filter(function (r) { return !isAuto(r); }), autoL = all.filter(isAuto), done = list.filter(function (r) { return status(r, k).done; }).length;
     var streak = streakOf(function (kk) { var x = dayRate(kk); return x === null ? null : x === 1; });
     var h = verseCard(isToday, k);
 
@@ -730,7 +733,7 @@ html.emb .sheet { border-radius: 18px; }
       '<div class="streak"><span class="mono">' + streak + '</span>일 연속</div>' +
       '<div class="bar' + (list.length && !left ? ' ok' : '') + '"><i style="width:' + (list.length ? pct(done / list.length) : 0) + '%"></i></div></div>';
 
-    if (!list.length) {
+    if (!all.length) {
       h += '<div class="list"><div class="empty"><b>이 날은 예정된 루틴이 없어요</b>루틴을 추가하면 여기에 체크리스트가 만들어져요.<br><button type="button" class="btn primary" data-act="new">' + icon('plus') + '루틴 추가</button></div></div>';
     } else {
       var groups = [['아침', '12:00 전', function (r) { return r.time && r.time < '12:00'; }],
@@ -744,6 +747,8 @@ html.emb .sheet { border-radius: 18px; }
         h += '<div><div class="sec-h"><h2>' + g[0] + '</h2><span>' + (dn.length && !pend.length ? '모두 마쳤어요 · ' + dn.length + '개' : g[1]) + '</span></div><div class="list">' + pend.map(function (r) { return rowHtml(r, k); }).join('') +
           (dn.length ? '<details class="dn"' + (dnOpen[g[0]] ? ' open' : '') + ' data-g="' + g[0] + '"><summary>끝낸 루틴 ' + dn.length + '개</summary>' + dn.map(function (r) { return rowHtml(r, k); }).join('') + '</details>' : '') + '</div></div>';
       });
+      if (!list.length) h += '<div class="list"><div class="empty"><b>작은 습관이 아직 없어요</b>5분 안에 하는 일(물 마시기, 스트레칭, 일기 한 줄 등)을 루틴 탭에서 추가해 보세요.<br><button type="button" class="btn primary" data-act="new">' + icon('plus') + '습관 추가</button></div></div>';
+      if (autoL.length) { var ad = autoL.filter(function (r) { return status(r, k).done; }).length; h += '<div><div class="sec-h"><h2>앱 연동</h2><span>앱 기록으로 저절로 체크돼요</span></div><div class="list"><details class="dn"' + (dnOpen.auto ? ' open' : '') + ' data-g="auto"><summary>앱 연동 루틴 ' + autoL.length + '개 · 완료 ' + ad + '</summary>' + autoL.map(function (r) { return rowHtml(r, k); }).join('') + '</details></div></div>'; }
     }
     $('#pane-today').innerHTML = h;
   }
@@ -856,12 +861,16 @@ html.emb .sheet { border-radius: 18px; }
   function renderManage() {
     var h = '<div class="sec-h"><h2>루틴 관리</h2><button type="button" class="btn primary sm" data-act="new">' + icon('plus') + '루틴 추가</button></div>';
     if (!state.routines.length) h += '<div class="list"><div class="empty"><b>등록된 루틴이 없어요</b>첫 루틴을 추가해 보세요.</div></div>';
-    else h += '<div class="list">' + state.routines.map(function (r) {
+    else { var mrow = function (r) {
       var m = METRICS[r.link];
       var parts = [daysText(r.days), r.time || '시간 미정', r.link === 'none' ? '직접 체크' : r.link === 'tool' ? toolName(r.tool) + (r.mode === 'plan' ? ' · 계획한 날' : (r.mode === 'week' ? ' · 주 ' : ' · 하루 ') + (r.goal ? fmt(r.goal) + toolUnit(r.tool) : '자동(도구의 주간 목표)')) : '빠른 기록 · ' + HUB_TAG[r.link] + (m ? ' ' + fmt(r.goal) + m.unit : '')];
       var paused = r.ended && r.ended <= todayKey();
       return '<button type="button" class="mrow' + (paused ? ' paused' : '') + '" data-act="edit" data-id="' + r.id + '"><span style="min-width:0"><span class="nm">' + esc(r.name) + '</span><span class="meta" style="display:flex">' + parts.map(esc).join(' · ') + '</span></span>' + (paused ? '<span class="badge">중지됨</span>' : '') + '</button>';
-    }).join('') + '</div>';
+    };
+      h += '<div class="list">' + state.routines.filter(function (r) { return !isAuto(r); }).map(mrow).join('') + '</div>';
+      var linkedR = state.routines.filter(isAuto);
+      if (linkedR.length) h += '<div class="sec-h"><h2>앱 연동 루틴</h2><span>앱 기록으로 저절로 체크돼요</span></div><div class="list">' + linkedR.map(mrow).join('') + '</div>';
+    }
     $('#pane-manage').innerHTML = h;
   }
 

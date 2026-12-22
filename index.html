@@ -91,6 +91,19 @@
   .top-btn:hover{background:#f3f4f7;}
   .frame-wrap{flex:1;position:relative;background:var(--content-bg);min-height:0;}
   .frame-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:var(--content-bg);}
+  .frame-wrap.gs iframe{top:var(--gs,0px);height:calc(100% - var(--gs,0px));}
+  .gstrip{position:absolute;top:0;left:0;right:0;z-index:6;background:rgba(255,255,255,.96);-webkit-backdrop-filter:saturate(180%) blur(16px);backdrop-filter:saturate(180%) blur(16px);border-bottom:.5px solid var(--ios-sep);padding:6px 10px 8px;display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  .gstrip::-webkit-scrollbar{display:none}
+  .gstrip[hidden]{display:none}
+  .gchip{flex:0 0 auto;min-width:136px;max-width:200px;border:0;background:rgba(120,120,128,.12);border-radius:11px;padding:6px 10px 7px;text-align:left;font:inherit;color:#1d1d1f;cursor:pointer;}
+  .gchip .t{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .gchip .lv{flex:none;font-size:10px;font-weight:700;background:rgba(0,0,0,.09);border-radius:5px;padding:0 5px;}
+  .gchip .s{font-size:11px;color:#6e6e73;margin-top:2px;white-space:nowrap;display:flex;justify-content:space-between;gap:6px;}
+  .gchip .s em{font-style:normal;font-weight:700;color:var(--c);}
+  .gchip .b{position:relative;height:5px;border-radius:3px;background:rgba(0,0,0,.1);margin-top:5px;}
+  .gchip .b i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--c);min-width:4px;max-width:100%;}
+  .gchip .b u{position:absolute;top:-2px;bottom:-2px;width:2px;margin-left:-1px;background:#1d1d1f;opacity:.5;text-decoration:none;}
+  @media (prefers-color-scheme: dark){.gstrip{background:rgba(28,28,30,.95);}.gchip{background:rgba(255,255,255,.1);color:#f2f2f7;}.gchip .lv{background:rgba(255,255,255,.16);}.gchip .s{color:#a1a1a6;}.gchip .b{background:rgba(255,255,255,.2);}.gchip .b u{background:#fff;}}
 
   /* ---- 로그인 / 설정 안내 ---- */
   .gate{position:fixed;inset:0;z-index:100;background:var(--rail-bg);display:flex;align-items:center;justify-content:center;padding:24px max(20px,env(safe-area-inset-left,0px)) 24px max(20px,env(safe-area-inset-right,0px));}
@@ -214,6 +227,7 @@
       </div>
     </div>
     <div class="frame-wrap" id="frames">
+      <div class="gstrip" id="gstrip" aria-label="이 앱의 목표" hidden></div>
       <!-- 폰: "앱" 탭 = 아이폰 홈 화면처럼 영역별 아이콘(스크립트가 채운다) -->
       <section class="home" id="home" aria-label="앱" hidden></section>
     </div>
@@ -360,6 +374,7 @@
     $('crumbCat').textContent = ''; $('crumbSep').hidden = true; $('crumbTool').textContent = '앱';
     $('backBtn').hidden = true;
     current = 'home';
+    paintStrip(null);
   }
   function select(key){
     if (key === 'home') { showHome(); return; }
@@ -374,6 +389,44 @@
     $('backBtn').hidden = isMain(key); // 앱 화면에서 연 도구는 "‹ 앱"으로 돌아간다
     prefs.set(key);
     current = key;
+    paintStrip(key);
+  }
+  /* ---------- 도구 위 "이 앱의 목표" 띠: 바인더가 저장한 목표 요약 + 오늘 새로 기록한 양 ---------- */
+  let gsum = null, gsumAt = 0;
+  const gsEsc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const gsNum = (x) => (Math.round(x * 10) / 10).toLocaleString('ko-KR');
+  async function loadGoalSummary(){
+    const db = await cap('db'), user = await cap('user'); if (!db || !user) return null;
+    const uid = await user.id(); if (!uid) return null;
+    const s = await db.doc('data/users/' + uid + '/goal-summary').get();
+    return s.exists ? s.data() : null;
+  }
+  async function gsEntries(key){
+    const list = gsum && gsum.tools && gsum.tools[key]; if (!list || !list.length) return [];
+    let a = null; try { if (!actLoad) actLoad = loadActivity(); a = await actLoad; } catch (e) {}
+    return list.map((e) => {
+      let v = e.v;
+      if (e.live && a && a.evt) Object.keys(a.evt).forEach((d) => { ((a.evt[d] || {})[e.key] || []).forEach((ev) => { if (ev[0] > (gsum.at || 0)) v += ev[1]; }); });
+      const p = e.live ? (e.t > 0 ? Math.min(1, v / e.t) : 0) : e.p;
+      let st = e.st;
+      if (e.live) { st = p >= 1 ? 'done' : !(e.e > 0) ? 'on' : p / e.e >= 1.15 ? 'ahead' : p / e.e >= 0.95 ? 'on' : p / e.e >= 0.8 ? 'slow' : 'behind'; }
+      return { lv: e.lv, title: e.title, p, e: e.e, st, txt: e.live ? gsNum(v) + ' / ' + gsNum(e.t) + (e.unit || '') : e.txt };
+    });
+  }
+  const GS_C = { done: '#2f9e5f', ahead: '#2f9e5f', on: '#2f9e5f', slow: '#e0a33a', behind: '#d6455d', miss: '#d6455d', over: '#d6455d', nodata: '#8e8e93', wait: '#8e8e93' };
+  const GS_N = { done: '달성', ahead: '앞섬', on: '순조', slow: '조금 늦음', behind: '뒤처짐', miss: '미달', over: '넘음', nodata: '기록 없음', wait: '시작 전' };
+  async function paintStrip(key){
+    const el = $('gstrip'), wrap = $('frames'); if (!el || !wrap) return;
+    const off = () => { el.hidden = true; el.innerHTML = ''; wrap.classList.remove('gs'); wrap.style.removeProperty('--gs'); };
+    if (!key || isMain(key)) { off(); return; }
+    try {
+      if (!gsum || Date.now() - gsumAt > 15000) { const d = await loadGoalSummary(); if (d) gsum = d; gsumAt = Date.now(); }
+      if (current !== key) return;
+      const list = await gsEntries(key); if (current !== key) return;
+      if (!list.length) { off(); return; }
+      el.innerHTML = list.map((x) => '<button type="button" class="gchip" data-tool="binder" style="--c:' + (GS_C[x.st] || '#8e8e93') + '" aria-label="' + gsEsc(x.title) + ' ' + gsEsc(x.txt) + '"><div class="t"><span class="lv">' + ({ w: '주', m: '월', y: '연' }[x.lv] || '') + '</span>' + gsEsc(x.title) + '</div><div class="s"><span>' + gsEsc(x.txt) + '</span><em>' + (GS_N[x.st] || '') + '</em></div><div class="b"><i style="width:' + Math.round(x.p * 100) + '%"></i><u style="left:' + Math.round((x.e || 0) * 100) + '%"></u></div></button>').join('');
+      el.hidden = false; wrap.classList.add('gs'); wrap.style.setProperty('--gs', el.offsetHeight + 'px');
+    } catch (e) { off(); }
   }
   // 누르기: data-tool = 그 도구 열기, data-go="home" = 앱 화면
   document.addEventListener('click', (e) => {
@@ -427,6 +480,7 @@
           ek.push([Date.now(), Math.round((r.value - (typeof prevV === 'number' ? prevV : 0)) * 100) / 100]);
           while (ek.length > 60) ek.shift();
           const dks = Object.keys(a.evt).sort(); while (dks.length > 21) delete a.evt[dks.shift()];
+          setTimeout(() => { if (current === key) paintStrip(key); }, 300);
         }
       }
       if (typeof r.planKm === 'number' && isFinite(r.planKm)) {

@@ -135,6 +135,19 @@
   .home-key{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font:500 11.5px var(--font);color:#8e8e93;margin:-8px 4px 20px;}
   .home-sec h2 i{width:8px;height:8px;border-radius:50%;background:var(--c);}
   .home-grid{background:#fff;border-radius:20px;padding:16px 6px 12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 2px;margin-bottom:20px;}
+  .home{background:#eef1fb url(bg/home.svg) center top / cover no-repeat fixed;}
+  .home-grid{background:rgba(255,255,255,.64);-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 10px 28px rgba(70,70,130,.1);}
+  .hm-card.lite,.hl{background:rgba(255,255,255,.72)!important;-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);}
+  .app .ai{box-shadow:0 5px 12px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.4);}
+  .wid-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:-8px 0 22px;} .wid-row[hidden]{display:none;}
+  .wid{border:0;text-align:left;border-radius:22px;padding:13px 14px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 8px 22px rgba(70,70,130,.08);font:500 12px var(--font);color:#6d6d72;cursor:pointer;min-height:104px;display:flex;flex-direction:column;gap:4px;}
+  .wid b{font:800 22px var(--font);letter-spacing:-.02em;color:#1c1c1e;} .wid b small{font:600 12px var(--font);color:#6d6d72;}
+  .wid .wb{height:7px;border-radius:4px;background:rgba(0,0,0,.08);margin-top:auto;overflow:hidden;} .wid .wb i{display:block;height:100%;border-radius:4px;background:var(--c,#34c759);}
+  .wid .wr{width:58px;height:58px;border-radius:50%;background:conic-gradient(var(--c,#34c759) var(--p),rgba(0,0,0,.08) 0);display:flex;align-items:center;justify-content:center;margin:2px 0;} .wid .wr i{width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font:800 14px var(--font);font-style:normal;color:#1c1c1e;}
+  .zghost{position:fixed;z-index:95;pointer-events:none;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;transition:left .42s cubic-bezier(.22,.9,.28,1),top .42s cubic-bezier(.22,.9,.28,1),width .42s cubic-bezier(.22,.9,.28,1),height .42s cubic-bezier(.22,.9,.28,1),border-radius .42s cubic-bezier(.22,.9,.28,1),opacity .3s ease;}
+  .zghost .z{font-size:30px;line-height:1;transform:scale(1);transition:transform .42s cubic-bezier(.22,.9,.28,1),opacity .25s;} .zghost.big .z{transform:scale(2.6);opacity:.9;}
+  .home.pop{animation:homepop .4s cubic-bezier(.22,.9,.28,1);} @keyframes homepop{from{transform:scale(1.07);opacity:.3;}to{transform:none;opacity:1;}}
+  @media (prefers-reduced-motion:reduce){.zghost,.zghost .z{transition:none;}.home.pop{animation:none;}}
   .app{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;cursor:pointer;padding:0;font:500 11.5px var(--font);color:#1c1c1e;-webkit-tap-highlight-color:transparent;}
   .app .ai{width:60px;height:60px;border-radius:14px;font-size:30px;transition:transform .12s ease,filter .12s ease;}
   .app:active .ai{transform:scale(.92);filter:brightness(.92);}
@@ -340,6 +353,7 @@
         '<button type="button" class="hm-card" data-tool="binder">' + icon('binder') + '<span><b>3P 바인더</b><small>오늘 할 일 · 목표 · 리포트</small></span></button>' +
         '<button type="button" class="hm-card lite" data-tool="routine">' + icon('routine') + '<span><b>습관 루틴</b><small>매일의 습관</small></span></button>' +
       '</div>' +
+      '<div class="wid-row" id="homeWid" hidden></div>' +
       '<div class="home-sec"><h2>도구</h2><div class="home-grid">' +
         AREAS.map(a => areaTools(a.id).map(k => '<button type="button" class="app" data-tool="' + k + '" aria-label="' + escH(TOOLS[k].name) + ' (' + escH(a.name) + ')">' + icon(k) + '<span class="l"><i style="--c:' + a.col + '"></i>' + escH(TOOLS[k].short) + '</span></button>').join('')).join('') +
       '</div><div class="home-key">' + AREAS.filter(a => areaTools(a.id).length).map(a => '<span><i style="--c:' + a.col + '"></i>' + escH(a.name) + '</span>').join('') + '</div></div>' +
@@ -348,6 +362,7 @@
         '<div class="hl-row">저장<span class="v" id="homeConn"></span></div>' +
         '<button type="button" class="hl-row" id="homeVer">버전 기록<span class="v" id="homeVerV"></span></button>' +
         '<button type="button" class="hl-row" id="homeUpd">업데이트 반영하기<span class="v" id="homeUpdV">확인 중…</span></button>' +
+        '<button type="button" class="hl-row" id="homeArt">앱 배경 그림<span class="v" id="homeArtV"></span></button>' +
         '<button type="button" class="hl-row" id="homeInstall" hidden>앱으로 설치</button>' +
       '</div>' +
       '<div class="hl"><button type="button" class="hl-row red" id="homeOut">로그아웃</button></div>' +
@@ -355,6 +370,8 @@
     $('homeVerV').textContent = window.APP_VERSION ? 'v' + window.APP_VERSION : '';
     $('homeVer').onclick = () => { const av = $('appVer'); if (av) av.click(); };
     $('homeUpd').onclick = () => applyUpdate();
+    $('homeArt').onclick = () => { try { localStorage.setItem('mt-art', artOn() ? '0' : '1'); } catch (e) {} Object.keys(frames).forEach(applyArt); paintArtRow(); };
+    paintArtRow(); paintWid();
     $('homeOut').onclick = () => $('logoutBtn').click();
     $('homeInstall').onclick = () => $('installBtn').click();
   }
@@ -390,13 +407,55 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - updAt > 60000) checkUpdate(); });
 
   // 도구는 처음 열 때 한 번만 불러오고, 전환할 땐 숨겼다 보여서 작업 중인 화면이 그대로 유지된다
+  /* ---------- 앱 배경 그림: 도구마다 머리 그림·배경 무늬·제목 아이콘 (끄면 원래 모습) ---------- */
+  const ART_SKIP = { binder: 1, planner: 1 };
+  function artOn(){ try { return localStorage.getItem('mt-art') !== '0'; } catch (e) { return true; } }
+  function applyArt(key){
+    const f = frames[key]; if (!f || ART_SKIP[key]) return;
+    try {
+      const d = f.contentDocument; if (!d || !d.documentElement || !d.head) return;
+      const h = d.documentElement; let l = d.getElementById('mt-art-css');
+      if (artOn()) {
+        if (!l) { l = d.createElement('link'); l.id = 'mt-art-css'; l.rel = 'stylesheet'; l.href = new URL('art.css', location.href).href; d.head.appendChild(l); }
+        h.setAttribute('data-art', '1'); h.setAttribute('data-app', key);
+      } else { if (l) l.remove(); h.removeAttribute('data-art'); h.removeAttribute('data-app'); }
+    } catch (e) {}
+  }
+  /* ---------- 앱 화면 위젯: 오늘 할 일·습관, 이번 주 목표 (바인더가 저장한 요약) ---------- */
+  async function paintWid(){
+    const el = $('homeWid'); if (!el) return;
+    try {
+      if (!gsum || Date.now() - gsumAt > 15000) { const d = await loadGoalSummary(); if (d) gsum = d; gsumAt = Date.now(); }
+      const t = gsum && gsum.today; if (!t || !gsum.day) { el.hidden = true; return; }
+      const fresh = gsum.day === dayKey(), pct = t.n ? Math.round(t.done / t.n * 100) : 0, col = (t.n && t.done === t.n) ? '#34c759' : '#0a84ff';
+      const wv = t.wavg == null ? null : Math.round(t.wavg * 100), wc = wv == null ? '#8e8e93' : (t.we != null && t.wavg >= t.we * 0.95) ? '#34c759' : (t.we != null && t.wavg >= t.we * 0.75) ? '#e0a33a' : '#d6455d';
+      el.innerHTML = '<button type="button" class="wid" data-tool="binder" style="--c:' + col + '"><span>오늘' + (fresh ? '' : ' (어제 기준)') + '</span><b>' + t.done + '<small> / ' + t.n + ' 할 일</small></b><span>습관 ' + t.hd + ' / ' + t.hn + '</span><div class="wb"><i style="width:' + pct + '%"></i></div></button>' +
+        '<button type="button" class="wid" data-tool="binder" style="--c:' + wc + ';--p:' + (wv == null ? 0 : wv) + '%"><span>이번 주 목표</span>' + (wv == null ? '<b>없음</b><span>바인더에서 주간 목표를 만들어요</span>' : '<div class="wr"><i>' + wv + '%</i></div><span>기준선 ' + Math.round((t.we || 0) * 100) + '% · ' + t.wn + '개</span>') + '</button>';
+      el.hidden = false;
+    } catch (e) { el.hidden = true; }
+  }
+  function paintArtRow(){ const v = $('homeArtV'); if (v) v.textContent = artOn() ? '켜짐' : '꺼짐'; }
+  /* ---------- 아이폰처럼 아이콘이 커지면서 열리는 효과 ---------- */
+  function zoomOpen(el, key){
+    const t = TOOLS[key];
+    if (!t || isMain(key) || !el.closest('#home') || $('home').hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    const r = (el.querySelector('.ai') || el).getBoundingClientRect(), g = document.createElement('div');
+    g.className = 'zghost'; g.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;background:linear-gradient(160deg,' + t.c1 + ',' + t.c2 + ')';
+    g.innerHTML = '<span class="z">' + t.ic + '</span>'; document.body.appendChild(g);
+    frameFor(key); void g.offsetWidth;
+    g.classList.add('big'); g.style.left = '0px'; g.style.top = '0px'; g.style.width = '100vw'; g.style.height = '100vh'; g.style.borderRadius = '0px';
+    setTimeout(() => select(key), 300);
+    setTimeout(() => { g.style.opacity = '0'; }, 430);
+    setTimeout(() => g.remove(), 800);
+    return true;
+  }
   function frameFor(key){
     if (!frames[key]) {
       const f = document.createElement('iframe');
       f.src = TOOLS[key].src;
       f.title = TOOLS[key].name;
       f.hidden = true;
-      f.addEventListener('load', () => { frameLoadedAt[key] = Date.now(); });
+      f.addEventListener('load', () => { frameLoadedAt[key] = Date.now(); applyArt(key); });
       $('frames').appendChild(f);
       frames[key] = f;
     }
@@ -406,7 +465,7 @@
   function markTabs(tabKey){ document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabKey)); }
   function showHome(){
     Object.keys(frames).forEach(k => { frames[k].hidden = true; });
-    $('home').hidden = false; $('home').scrollTop = 0;
+    $('home').hidden = false; $('home').scrollTop = 0; $('home').classList.remove('pop'); void $('home').offsetWidth; $('home').classList.add('pop'); paintWid();
     markTabs('home');
     document.querySelectorAll('.side-item').forEach(b => b.classList.remove('active'));
     $('crumbCat').textContent = ''; $('crumbSep').hidden = true; $('crumbTool').textContent = '앱';
@@ -469,7 +528,7 @@
   // 누르기: data-tool = 그 도구 열기, data-go="home" = 앱 화면
   document.addEventListener('click', (e) => {
     const el = e.target.closest('[data-tool],[data-go]'); if (!el || !adapters) return;
-    if (el.dataset.go === 'home') select('home'); else select(el.dataset.tool);
+    if (el.dataset.go === 'home') select('home'); else if (!zoomOpen(el, el.dataset.tool)) select(el.dataset.tool);
   });
 
   /* ---------- 도구 화면 ↔ 저장소 중계 ----------

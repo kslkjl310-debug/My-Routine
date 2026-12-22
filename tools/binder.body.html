@@ -1711,7 +1711,8 @@ details.more .more-in { padding: 0 6px 10px; }
       });
     });
     Object.keys(tools).forEach(function (k) { tools[k].sort(function (a, b) { return 'wmy'.indexOf(a.lv) - 'wmy'.indexOf(b.lv); }); });
-    return { day: t, tools: tools };
+    var st0 = dayStat(t), hb0 = habitsOn(t) || [], ws0 = goalsOf('w', cur.w).map(goalStat), avg0 = ws0.length ? ws0.reduce(function (a, x) { return a + x.pp; }, 0) / ws0.length : null;
+    return { day: t, tools: tools, today: { n: st0.n, done: st0.done, hn: hb0.length, hd: hb0.filter(function (x) { return x.done; }).length, wn: ws0.length, wavg: avg0 === null ? null : r2(avg0), we: ws0.length ? r2(ws0[0].e) : null } };
   }
   function schedSummary() {
     if (!sumRef || !synced) return;

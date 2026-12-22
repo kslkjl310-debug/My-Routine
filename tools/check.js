@@ -24,6 +24,15 @@ Object.keys(BUILD).forEach((k) => {
   else ok(BUILD[k]);
 });
 
+// 1-2) 배경 그림(art.css·bg/*.svg)이 생성 스크립트와 같고, 가리키는 파일이 모두 있는지
+if (fs.existsSync(path.join(__dirname, 'make-art.js'))) {
+  const cssF = path.join(root, 'art.css'), b0 = fs.existsSync(cssF) ? fs.readFileSync(cssF) : null;
+  try { cp.execFileSync(node, [path.join(__dirname, 'make-art.js')], { stdio: 'pipe' }); } catch (e) { bad('make-art.js 실행 실패'); }
+  if (b0 && Buffer.compare(b0, fs.readFileSync(cssF)) !== 0) bad('art.css가 make-art.js와 달랐어요. 다시 만들어 뒀으니 변경을 커밋에 포함하세요'); else ok('art.css');
+  const miss = (fs.readFileSync(cssF, 'utf8').match(/url\(([^)]+)\)/g) || []).map((u) => u.slice(4, -1)).filter((u) => !fs.existsSync(path.join(root, u)));
+  if (miss.length) bad('art.css가 가리키는 없는 파일: ' + miss.slice(0, 3).join(', ')); else ok('배경 그림 파일 모두 있어요');
+}
+
 // 2) 화면 안의 스크립트 문법
 sec('2. 화면 파일의 스크립트 문법');
 const htmls = fs.readdirSync(root).filter((f) => f.endsWith('.html')).concat(fs.existsSync(path.join(root, 'elec/index.html')) ? ['elec/index.html'] : []);
@@ -93,7 +102,7 @@ async function browserCheck() {
   const cands = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
   const exe = cands.find((p) => fs.existsSync(p));
   if (!exe || typeof WebSocket === 'undefined') { warn('Edge/Chrome 또는 WebSocket이 없어 건너뛰었어요'); return; }
-  const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+  const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml' };
   const srv = http.createServer((q, s) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(root, p); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.statusCode = 404; return s.end('x'); } s.setHeader('content-type', TYPES[path.extname(f)] || 'application/octet-stream'); s.end(fs.readFileSync(f)); });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const port = srv.address().port, dbg = 9300 + Math.floor(Math.random() * 500), prof = fs.mkdtempSync(path.join(os.tmpdir(), 'chk-prof-'));
   const proc = cp.spawn(exe, ['--headless=new', '--disable-gpu', '--no-first-run', '--remote-debugging-port=' + dbg, '--user-data-dir=' + prof, 'about:blank'], { stdio: 'ignore' });

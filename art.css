@@ -1,0 +1,45 @@
+/* 앱별 배경·머리 그림 (tools/make-art.js가 만들어요 — 직접 고치지 마세요)
+   허브가 도구를 열 때 이 파일을 붙이고 <html data-art="1" data-app="이름">을 달아요. 허브 "앱" 화면의 "앱 배경 그림"을 끄면 모두 사라져요. */
+html[data-art="1"] body { position: relative; isolation: isolate; }
+html[data-art="1"] body::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 250px; z-index: -1; pointer-events: none; background-position: right top; background-size: cover; background-repeat: no-repeat; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+html[data-art="1"] body { background-repeat: repeat; background-size: 240px; }
+html[data-art="1"] h1:first-of-type::before { display: inline-flex; align-items: center; justify-content: center; width: 1.2em; height: 1.2em; margin-right: .38em; border-radius: 27%; font-size: .82em; line-height: 1; vertical-align: .08em; box-shadow: 0 2px 6px rgba(0, 0, 0, .18), inset 0 0 0 .5px rgba(255, 255, 255, .35); }
+/* 아이폰처럼 눌렀을 때 살짝 들어가고, 주요 버튼은 조금 더 크게 */
+html[data-art="1"] .btn:active { transform: scale(.97); transition: transform .08s ease; }
+html[data-art="1"] .btn.primary { min-height: 46px; font-size: 16px; font-weight: 700; }
+html[data-art="1"] { scroll-behavior: smooth; }
+@media (prefers-color-scheme: dark) { html[data-art="1"] body::before { opacity: .32; } html[data-art="1"] body { background-blend-mode: soft-light; } }
+html[data-art="1"][data-app="reading"] body::before { background-image: url(bg/reading-hero.svg); }
+html[data-art="1"][data-app="reading"] body { background-image: url(bg/reading-pat.svg); }
+html[data-art="1"][data-app="reading"] h1:first-of-type::before { content: "📚"; background: linear-gradient(145deg, #a585f0, #7b52d6); }
+html[data-art="1"][data-app="running"] body::before { background-image: url(bg/running-hero.svg); }
+html[data-art="1"][data-app="running"] body { background-image: url(bg/running-pat.svg); }
+html[data-art="1"][data-app="running"] h1:first-of-type::before { content: "🏃"; background: linear-gradient(145deg, #3cc47c, #1f8a57); }
+html[data-art="1"][data-app="bible"] body::before { background-image: url(bg/bible-hero.svg); }
+html[data-art="1"][data-app="bible"] body { background-image: url(bg/bible-pat.svg); }
+html[data-art="1"][data-app="bible"] h1:first-of-type::before { content: "📖"; background: linear-gradient(145deg, #e66a9a, #c03d74); }
+html[data-art="1"][data-app="prayer"] body::before { background-image: url(bg/prayer-hero.svg); }
+html[data-art="1"][data-app="prayer"] body { background-image: url(bg/prayer-pat.svg); }
+html[data-art="1"][data-app="prayer"] h1:first-of-type::before { content: "🙏"; background: linear-gradient(145deg, #ee7fa8, #c8487d); }
+html[data-art="1"][data-app="verse"] body::before { background-image: url(bg/verse-hero.svg); }
+html[data-art="1"][data-app="verse"] body { background-image: url(bg/verse-pat.svg); }
+html[data-art="1"][data-app="verse"] h1:first-of-type::before { content: "📜"; background: linear-gradient(145deg, #df5f8e, #a83263); }
+html[data-art="1"][data-app="training"] body::before { background-image: url(bg/training-hero.svg); }
+html[data-art="1"][data-app="training"] body { background-image: url(bg/training-pat.svg); }
+html[data-art="1"][data-app="training"] h1:first-of-type::before { content: "🎧"; background: linear-gradient(145deg, #5a8dee, #2f6bd8); }
+html[data-art="1"][data-app="claude"] body::before { background-image: url(bg/claude-hero.svg); }
+html[data-art="1"][data-app="claude"] body { background-image: url(bg/claude-pat.svg); }
+html[data-art="1"][data-app="claude"] h1:first-of-type::before { content: "✨"; background: linear-gradient(145deg, #e8855a, #c8501e); }
+html[data-art="1"][data-app="dapdap"] body::before { background-image: url(bg/dapdap-hero.svg); }
+html[data-art="1"][data-app="dapdap"] body { background-image: url(bg/dapdap-pat.svg); }
+html[data-art="1"][data-app="dapdap"] h1:first-of-type::before { content: "🗣️"; background: linear-gradient(145deg, #2f8f8b, #17494b); }
+html[data-art="1"][data-app="opic"] body::before { background-image: url(bg/opic-hero.svg); }
+html[data-art="1"][data-app="opic"] body { background-image: url(bg/opic-pat.svg); }
+html[data-art="1"][data-app="budget"] body::before { background-image: url(bg/budget-hero.svg); }
+html[data-art="1"][data-app="budget"] body { background-image: url(bg/budget-pat.svg); }
+html[data-art="1"][data-app="elec"] body::before { background-image: url(bg/elec-hero.svg); }
+html[data-art="1"][data-app="elec"] body { background-image: url(bg/elec-pat.svg); }
+html[data-art="1"][data-app="elec"] h1:first-of-type::before { content: "⚡"; background: linear-gradient(145deg, #f6b73c, #d9740c); }
+html[data-art="1"][data-app="routine"] body::before { background-image: url(bg/routine-hero.svg); }
+html[data-art="1"][data-app="routine"] body { background-image: url(bg/routine-pat.svg); }
+html[data-art="1"][data-app="routine"] h1:first-of-type::before { content: "✅"; background: linear-gradient(145deg, #34c759, #1f9d55); }

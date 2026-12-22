@@ -310,7 +310,7 @@
     routine: { cat: 'main', name: '습관 루틴', short: '습관', src: 'routine.html', ic: '✅', c1: '#34c759', c2: '#1f9d55' },
     planner: { cat: 'work',   name: '역량 성장 플래너', short: '플래너', src: 'planner.html', ic: '🎯', c1: '#5a8dee', c2: '#2f6bd8' },
     opic:    { cat: 'grow',   name: 'OPIc 스피킹 트레이너', short: 'OPIc', src: 'opic.html', unit: '문장', ic: '🎙️', c1: '#9a74ea', c2: '#6a3fc9' },
-    dapdap:  { cat: 'grow',   name: '답답노트', short: '답답노트', src: 'dapdap.html', unit: '개', ic: '🗣️', c1: '#2f8f8b', c2: '#17494b' },
+    dapdap:  { cat: 'grow',   name: '답답노트', short: '답답노트', src: 'dapdap.html', unit: '개', ic: '🗣️', c1: '#2f8f8b', c2: '#17494b', hidden: true, alias: 'opic' }, // 답답노트는 OPIc 화면의 "표현 복습"으로 합쳤어요(데이터는 그대로). 바인더·습관 루틴의 옛 연결은 OPIc로 이어줘요
     elec:    { cat: 'grow',   name: '전기기사 필기', short: '전기기사', src: 'elec/index.html', unit: '문제', ic: '⚡', c1: '#f6b73c', c2: '#d9740c' },
     claude:  { cat: 'grow',   name: 'Claude 공부', short: 'Claude', src: 'claude-study.html', unit: '과', ic: '✨', c1: '#e8855a', c2: '#c8501e' },
     reading: { cat: 'grow',   name: '독서 체크', short: '독서', src: 'reading.html', unit: '분', ic: '📚', c1: '#a585f0', c2: '#7b52d6' },
@@ -336,7 +336,7 @@
   const prefs = { get(){ try { return localStorage.getItem('hub-tool'); } catch(e){ return null; } }, set(v){ try { localStorage.setItem('hub-tool', v); } catch(e){} } };
   let current = null;
   const icon = (k, cls) => { const t = TOOLS[k]; return '<span class="ai' + (cls ? ' ' + cls : '') + '" style="--c1:' + t.c1 + ';--c2:' + t.c2 + '" aria-hidden="true">' + t.ic + '</span>'; };
-  const areaTools = (id) => Object.keys(TOOLS).filter(k => TOOLS[k].cat === id);
+  const areaTools = (id) => Object.keys(TOOLS).filter(k => TOOLS[k].cat === id && !TOOLS[k].hidden);
 
   // PC 사이드바: 바인더(크게) · 습관(조금 작게) 다음에 영역별 도구
   function drawSide(){
@@ -452,7 +452,8 @@
   function frameFor(key){
     if (!frames[key]) {
       const f = document.createElement('iframe');
-      f.src = TOOLS[key].src;
+      f.src = TOOLS[key].src + (key === 'opic' && window.__opicHash ? window.__opicHash : '');
+      if (key === 'opic') window.__opicHash = '';
       f.title = TOOLS[key].name;
       f.hidden = true;
       f.addEventListener('load', () => { frameLoadedAt[key] = Date.now(); applyArt(key); });
@@ -475,7 +476,12 @@
   }
   function select(key){
     if (key === 'home') { showHome(); return; }
-    const t = TOOLS[key]; if (!t) return;
+    let t = TOOLS[key]; if (!t) return;
+    if (t.alias) { // 합쳐진 도구: 옛 이름으로 불러도 OPIc의 표현 복습 탭으로 연다
+      const af = frames[t.alias];
+      if (af && af.contentWindow) { try { af.contentWindow.postMessage({ __opicTab: 'review' }, '*'); } catch (e) {} } else window.__opicHash = '#review';
+      key = t.alias; t = TOOLS[key];
+    }
     $('home').hidden = true;
     Object.keys(frames).forEach(k => { frames[k].hidden = k !== key; });
     frameFor(key).hidden = false;
@@ -613,21 +619,23 @@
       saveAct(a);
     } catch (e) {}
   }
-  const toolList = () => Object.keys(TOOLS).filter(k => TOOLS[k].cat !== 'main').map(k => ({ key: k, name: TOOLS[k].name, cat: TOOLS[k].cat, catName: CAT_LABEL[TOOLS[k].cat], unit: TOOLS[k].unit || '' }));
+  const toolList = () => Object.keys(TOOLS).filter(k => TOOLS[k].cat !== 'main' && !TOOLS[k].hidden).map(k => ({ key: k, name: TOOLS[k].name, cat: TOOLS[k].cat, catName: CAT_LABEL[TOOLS[k].cat], unit: TOOLS[k].unit || '' }));
 
+  /* 도구별로 허용하는 Claude 작업(서버도 같은 목록만 받는다). 요금이 나가는 곳이라 최소한으로 열어 둔다 */
+  const SAMPLE_OPS = { dapdap: ['english', 'feedback', 'quota'], opic: ['opicfb', 'translate', 'dict', 'english', 'feedback', 'quota'] };
   async function handle(m){
     if (m.cap === 'hub' && m.op === 'tools') return toolList();
     if (m.cap === 'hub' && m.op === 'caps') {
       const out = {};
       for (const n of ['db', 'user', 'sample', 'downloads']) out[n] = !!(await cap(n));
-      // Claude 호출(요금 발생)은 답답노트에만 열어 둔다
-      out.sample = out.sample && m.__key === 'dapdap';
+      // Claude 호출(요금 발생)은 답답노트와 OPIc에만 열어 둔다
+      out.sample = out.sample && !!SAMPLE_OPS[m.__key];
       return out;
     }
     const c = await cap(m.cap);
     if (!c) throw { code: 'not_granted', message: m.cap + ' unavailable' };
     const a = m.args || [];
-    if (m.cap === 'sample' && m.__key !== 'dapdap') throw { code: 'not_granted', message: 'sample unavailable' };
+    if (m.cap === 'sample' && !(SAMPLE_OPS[m.__key] || []).includes(m.op)) throw { code: 'not_granted', message: 'sample unavailable' };
     switch (m.cap + '.' + m.op) {
       case 'db.docGet': return serDoc(await c.doc(a[0]).get());
       case 'db.docSet': await c.doc(a[0]).set(a[1]); return null;
@@ -636,6 +644,10 @@
       case 'db.colGet': { let q = c.collection(a[0]); if (a[1]) q = q.limit(a[1]); return serCol(await q.get()); }
       case 'sample.english': return await c.english(a[0]);
       case 'sample.feedback': return await c.feedback(a[0]);
+      case 'sample.opicfb': return await c.opicfb(a[0]);
+      case 'sample.translate': return await c.translate(a[0]);
+      case 'sample.dict': return await c.dict(a[0]);
+      case 'sample.quota': return await c.quota();
       case 'user.id': return await c.id();
       case 'downloads.save': return await c.save(a[0]);
     }
@@ -649,7 +661,7 @@
     const src = e.source;
     const reply = (o) => { try { src.postMessage(Object.assign({ __hubr: 1 }, o), '*'); } catch (err) {} };
     if (m.nav) { if (TOOLS[m.nav]) select(m.nav); return; } // 루틴 화면이 연결된 도구로 바로 이동
-    if (m.report) { if (key !== 'routine' && key !== 'binder') reportMeasure(key, m.report); return; }
+    if (m.report) { if (key !== 'routine' && key !== 'binder') reportMeasure(key === 'opic' && m.report.as === 'dapdap' ? 'dapdap' : key, m.report); return; } // OPIc의 표현 복습은 예전 답답노트 기록(dapdap)으로 이어서 쌓아요
     if (m.unsub) {
       const k = key + ':' + m.unsub, u = liveSubs.get(k);
       if (u) { u(); liveSubs.delete(k); }

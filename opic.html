@@ -79,9 +79,8 @@
           isOwner: function () { return false; }, canEdit: function () { return false; }, can: function () { return null; }
         };
         if (name === 'sample') {
-          var f = function (input, opts) { return call('sample', 'text', [input, plainOpts(opts)]); };
-          f.json = function (input, opts) { return call('sample', 'json', [input, plainOpts(opts)]); };
-          f.limits = function () { return call('sample', 'limits', []); };
+          var f = {};
+          ['opicfb', 'translate', 'dict', 'english', 'feedback', 'quota'].forEach(function (op) { f[op] = function (a) { return call('sample', op, [a]); }; });
           return f;
         }
         if (name === 'downloads') return { save: function (r) { return call('downloads', 'save', [{ filename: r.filename, data: r.data }]); } };
@@ -355,9 +354,12 @@
 </header>
 
 <nav>
-  <button data-tab="quiz" class="active">문장 퀴즈</button>
+  <button data-tab="today" class="active">오늘</button>
+  <button data-tab="exam">15문 모의고사</button>
+  <button data-tab="review">표현 복습</button>
+  <button data-tab="quiz">문장 퀴즈</button>
   <button data-tab="practice">연습하기</button>
-  <button data-tab="mock">실전 모의</button>
+  <button data-tab="mock">내 질문 모의</button>
   <button data-tab="manage">질문 관리</button>
   <button data-tab="stats">학습 통계</button>
 </nav>
@@ -366,7 +368,12 @@
   <div class="notice">💾 이 앱은 브라우저를 닫으면 기록이 사라져요. <b>질문 관리 → 데이터 저장하기</b>로 JSON 파일을 내려받아 두고, 다음에 <b>데이터 불러오기</b>로 이어서 쓰세요.</div>
 
   <!-- ============ 문장 퀴즈 탭 ============ -->
-  <section id="tab-quiz">
+  <!-- ============ 오늘 · 15문 모의고사 · 표현 복습 (opic-plus.js) ============ -->
+  <section id="tab-today"></section>
+  <section id="tab-exam" class="hidden"></section>
+  <section id="tab-review" class="hidden"></section>
+
+  <section id="tab-quiz" class="hidden">
     <div id="qz-home"></div>
     <div class="card hidden" id="qz-run"></div>
   </section>
@@ -1351,7 +1358,8 @@ document.querySelectorAll("nav button").forEach(b => {
   b.addEventListener("click", () => {
     document.querySelectorAll("nav button").forEach(x => x.classList.remove("active"));
     b.classList.add("active");
-    ["quiz","practice","mock","manage","stats"].forEach(t => $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+    ["today","exam","review","quiz","practice","mock","manage","stats"].forEach(t => $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+    if (window.OPX) window.OPX.onTab(b.dataset.tab);
     if (b.dataset.tab === "quiz") renderQuiz(); else quizLeave();
     if (b.dataset.tab === "stats") renderStats();
     if (b.dataset.tab === "manage") renderManage();
@@ -1909,30 +1917,6 @@ $("vb-fill").addEventListener("click", async () => {
     return;
   }
   vbFilling = true;
-  // 아트팩트에서는 Claude에게 전체 단어를 한 번에 요청
-  await capReady;
-  if (capSample) {
-    $("vb-msg").textContent = "📖 Claude가 사전 정보를 만드는 중…";
-    try {
-      const arr = await capSample.json(
-        'For each English word in the input array, give its IPA pronunciation and a concise Korean dictionary-style meaning. Korean meaning format: part of speech abbreviation then meanings, e.g. "명) 공원" or "동) 묘사하다, 설명하다" (명=noun, 동=verb, 형=adjective, 부=adverb); join multiple senses with " · ". Return ONLY a JSON array of objects {"w": word, "ipa": "/…/", "ko": meaning} in the same order.\n\n' + JSON.stringify(targets.map(v => v.w)),
-        { modelTier: "quick" }
-      );
-      if (Array.isArray(arr) && arr.length) {
-        targets.forEach((v, i) => {
-          const e = arr[i] || {};
-          if (!v.ipa && e.ipa) v.ipa = String(e.ipa);
-          if (!v.ko && e.ko) v.ko = String(e.ko);
-        });
-        persist();
-        renderVocab();
-        vbFilling = false;
-        $("vb-msg").textContent = targets.some(v => !v.ko) ? "⚠️ 일부는 못 가져왔어요. ✏️로 직접 입력할 수도 있어요." : "✅ 완료!";
-        setTimeout(() => { if (!vbFilling) $("vb-msg").textContent = ""; }, 4000);
-        return;
-      }
-    } catch (e) { /* 아래 사전 API 방식으로 */ }
-  }
   let done = 0, fail = 0;
   for (const v of targets) {
     $("vb-msg").textContent = `📖 사전에서 가져오는 중… ${done + 1}/${targets.length} (${v.w})`;
@@ -1955,6 +1939,23 @@ $("vb-fill").addEventListener("click", async () => {
     done++;
     persist();
     renderVocab();
+  }
+  // 무료 사전으로 못 채운 단어만 Claude에게 한 번에 부탁한다(허브 안에서만, 하루 한도가 있어요)
+  await capReady;
+  const miss = targets.filter(v => !v.ipa || !v.ko).slice(0, 20);
+  if (capSample && miss.length) {
+    $("vb-msg").textContent = "📖 못 찾은 " + miss.length + "개는 Claude에게 물어보는 중…";
+    try {
+      const out = await capSample.dict({ words: miss.map(v => v.w).join("\n") });
+      const arr = out && Array.isArray(out.items) ? out.items : [];
+      miss.forEach((v, i) => {
+        const e = arr.find(x => x && String(x.w || "").toLowerCase() === v.w.toLowerCase()) || arr[i] || {};
+        if (!v.ipa && e.ipa) v.ipa = String(e.ipa);
+        if (!v.ko && e.ko) v.ko = String(e.ko);
+      });
+      persist(); renderVocab();
+      fail = targets.filter(v => !v.ko).length;
+    } catch (e) { /* 그대로 둔다 */ }
   }
   vbFilling = false;
   $("vb-msg").textContent = fail
@@ -2259,16 +2260,6 @@ $("pr-hint1").addEventListener("click", () => {
 // 문장 번역: Claude(아트팩트) → 구글 → Lingva → MyMemory 순서로 시도
 async function fetchKoText(text) {
   await capReady;
-  if (capSample) {
-    try {
-      const out = await capSample(
-        "Translate the following English into natural spoken Korean (해요체). Reply with ONLY the Korean translation, nothing else.\n\n" + text,
-        { modelTier: "quick" }
-      );
-      const t = (out && out.text || "").trim();
-      if (t) return t;
-    } catch (e) { /* 아래 대체 경로로 */ }
-  }
   try {
     const r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&dj=1&q=" + encodeURIComponent(text));
     if (r.ok) {
@@ -2285,6 +2276,10 @@ async function fetchKoText(text) {
     const r = await fetch("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) + "&langpair=en|ko");
     if (r.ok) { const j = await r.json(); const t = j && j.responseData && j.responseData.translatedText; if (t) return t; }
   } catch (e) {}
+  // 무료 서비스가 모두 실패했을 때만 Claude에게 부탁한다(허브 안에서만, 하루 한도가 있어요)
+  if (capSample) {
+    try { const out = await capSample.translate({ en: String(text).slice(0, 500) }); const t = (out && out.ko || "").trim(); if (t) return t; } catch (e) {}
+  }
   return "";
 }
 function splitSentences(a) { return a.split(/(?<=[.!?])\s+/).filter(s => s.trim()); }
@@ -2312,25 +2307,6 @@ async function fetchTransCore(qu, msgEl) {
   const sentences = splitSentences(qu.a);
   let trans = [];
   let fail = 0;
-  // 아트팩트에서는 Claude에게 전체 문장을 한 번에 번역 요청 (빠르고 자연스러움)
-  await capReady;
-  if (capSample) {
-    if (msgEl) msgEl.textContent = "🌐 Claude가 해석 중…";
-    try {
-      const arr = await capSample.json(
-        "Translate each English sentence into natural spoken Korean (해요체). Return ONLY a JSON array of strings with exactly the same length and order as the input array.\n\n" + JSON.stringify(sentences),
-        { modelTier: "quick" }
-      );
-      if (Array.isArray(arr) && arr.length === sentences.length && arr.every(t => typeof t === "string" && t.trim())) {
-        transFetching = false;
-        if (msgEl) msgEl.textContent = "";
-        qu.trans = arr.map(t => t.trim());
-        qu.transSrc = qu.a;
-        persist();
-        return true;
-      }
-    } catch (e) { /* 아래 문장별 방식으로 */ }
-  }
   for (let i = 0; i < sentences.length; i++) {
     if (msgEl) msgEl.textContent = `🌐 해석 중… ${i + 1}/${sentences.length}`;
     const t = await fetchKoText(sentences[i]);
@@ -3050,6 +3026,8 @@ async function initApp() {
 }
 initApp();
 </script>
+<script src="opic-bank.js"></script>
+<script src="opic-plus.js"></script>
 
 </body>
 </html>

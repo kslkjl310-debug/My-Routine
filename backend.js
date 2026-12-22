@@ -143,12 +143,17 @@
         res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify(body), signal: AbortSignal.timeout(30000) });
       } catch (e) { throw { code: 'unavailable', message: String(e) }; }
       var data = await res.json().catch(function () { return {}; });
-      if (!res.ok) throw { code: data.code || 'unavailable', message: 'HTTP ' + res.status };
+      if (!res.ok) throw { code: data.code || 'unavailable', message: 'HTTP ' + res.status, quota: data.quota };
       return data;
     }
     return {
       english: function (ko) { return ask({ op: 'english', ko: ko }); },
-      feedback: function (o) { return ask({ op: 'feedback', ko: o.ko, en: o.en, attempt: o.attempt }); }
+      feedback: function (o) { return ask({ op: 'feedback', ko: o.ko, en: o.en, attempt: o.attempt }); },
+      /* OPIc: 말하기 피드백·번역·사전, 사용량 조회(Claude를 부르지 않음) */
+      opicfb: function (o) { return ask({ op: 'opicfb', q: o.q, a: o.a, topic: o.topic, role: o.role, target: o.target }); },
+      translate: function (o) { return ask({ op: 'translate', en: o.en }); },
+      dict: function (o) { return ask({ op: 'dict', words: o.words }); },
+      quota: function () { return ask({ op: 'quota' }); }
     };
   }
 

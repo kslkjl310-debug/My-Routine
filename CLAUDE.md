@@ -55,3 +55,9 @@
 - 허브(`index.html`)가 도구를 열 때 `art.css`를 `<link>`로 붙이고 `<html data-art="1" data-app="키">`를 단다(`applyArt`). 도구 파일은 고치지 않는다. 허브 "앱" 화면의 "앱 배경 그림"으로 끄면(`localStorage mt-art=0`) 원래 모습이다. 바인더·플래너는 제외(`ART_SKIP`).
 - 앱 화면의 아이콘을 누르면 아이폰처럼 커지며 열리는 효과(`zoomOpen`)가 나온다. 모션 줄이기 설정이면 효과 없이 바로 열린다.
 - 새 파일을 `art.css`/`bg/`에 더하면 `sw.js`의 `CORE`에도 넣어야 오프라인에서 보인다(`tools/check.js`가 없는 파일을 잡아 준다).
+
+## OPIc 통합 화면 · Claude 서버 (v12.0)
+- `opic.html` 위쪽 탭에 "오늘 · 15문 모의고사 · 표현 복습"이 붙었다. 코드는 `opic-plus.js`, 질문은행은 `opic-bank.js`(직접 만든 문제, 목록에 이어 쓰면 늘어난다). 답답노트(`dapdap.html`)는 "표현 복습" 탭으로 합쳤고 **같은 저장소 `data/users/{uid}/dapdap/items`**를 쓴다(기록 그대로). 허브 `TOOLS.dapdap`은 `hidden + alias: 'opic'`라 앱 목록에서 숨고, 옛 연결(바인더·습관 루틴)은 OPIc 복습 탭으로 열린다. 복습 기록은 `as: 'dapdap'`로 보고해 바인더의 예전 측정이 이어진다. `dapdap.html` 파일은 지우지 않고 그대로 둔다.
+- Claude는 Cloudflare 서버 함수(`dapdapnote/server/worker.js`, 이 폴더는 GitHub에 안 올라감)가 키를 갖고 대신 부른다. 모델은 Haiku 5.5. 허브는 도구마다 허용 작업을 제한한다(`index.html`의 `SAMPLE_OPS`, 서버도 같은 목록만 받는다). 작업: english, feedback, opicfb, translate, dict, quota.
+- **예산 잠금**: KV `USAGE`에 하루 호출 수와 월 비용을 쌓는다. 하루 40회(`DAY_CALLS`), 한 달 0.38달러(`MONTH_BUDGET_USD`) — `wrangler.toml [vars]`에서 바꾸고 서버 폴더에서 `npx wrangler deploy`. 저장소(KV)가 없으면 호출하지 않는다. 번역·사전은 무료 서비스가 먼저, 실패할 때만 Claude.
+- 주의: 저장소 루트에서 `wrangler`를 실행하지 말 것(루트를 정적 사이트로 배포하려는 설정 파일을 만들려 한다). 서버 배포는 `dapdapnote/server` 안에서만.

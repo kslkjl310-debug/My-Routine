@@ -422,6 +422,43 @@ details.more > summary::after { content: "›"; font-size: 20px; color: var(--in
 details.more[open] > summary::after { transform: rotate(90deg); }
 details.more .more-in { padding: 0 6px 10px; }
 .simple-tg { display: block; margin: 16px auto 4px; }
+/* 목표 시각화 */
+.gbar { position: relative; height: 9px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 9%, var(--surface)); margin: 7px 0 4px; }
+.gbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--c, var(--accent)); min-width: 5px; max-width: 100%; }
+.gbar u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); opacity: .55; text-decoration: none; }
+.hab-c, .wk-c { padding: 12px 14px; margin-top: 12px; }
+.hc-h, .wk-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--ink2); margin-bottom: 8px; }
+.hc-h .linkbtn { font-weight: 600; }
+.hc-row { display: flex; gap: 12px; align-items: center; }
+.rg { width: 54px; height: 54px; border-radius: 50%; flex: none; background: conic-gradient(var(--c) var(--p), color-mix(in srgb, var(--ink) 10%, var(--surface)) 0); display: flex; align-items: center; justify-content: center; }
+.rg b { width: 41px; height: 41px; border-radius: 50%; background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+.hc-dots { display: flex; gap: 7px; }
+.hc-dots span { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.hc-dots i { width: 14px; height: 14px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 12%, var(--surface)); }
+.hc-dots i.f, .hm i.f { background: #2f9e5f; }
+.hc-dots i.p, .hm i.p { background: #e0a33a; }
+.hc-dots i.n, .hm i.n { background: transparent; border: 1.5px dashed color-mix(in srgb, var(--ink) 25%, transparent); }
+.hc-dots small { font-size: 10px; color: var(--ink2); }
+.hc-names { font-size: 12.5px; color: var(--ink2); margin-top: 7px; overflow-wrap: anywhere; }
+.hc-names b { color: var(--ink); }
+.hm { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 8px; }
+.hm i { aspect-ratio: 1; border-radius: 6px; background: color-mix(in srgb, var(--ink) 10%, var(--surface)); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 10.5px; color: var(--ink2); }
+.hm i.f, .hm i.p { color: #fff; }
+.wk-r { margin: 10px 0 0; }
+.wk-t { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13.5px; }
+.wk-t span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.wk-s { font-size: 12.5px; color: var(--ink2); }
+.wk-s b { color: var(--bad); }
+.gt-area { padding: 12px 14px; margin-top: 10px; }
+.gt-h { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+.gt-g { border-left: 2px solid color-mix(in srgb, var(--ac) 40%, var(--line)); margin: 6px 0 12px 6px; padding-left: 12px; }
+.gt-g:last-child { margin-bottom: 2px; }
+.gt-n { margin: 9px 0; }
+.gt-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gt-lv { font-size: 10.5px; font-weight: 700; background: var(--surface2); border-radius: 6px; padding: 0 6px; color: var(--ink2); }
+.gt-t { border: 0; background: none; padding: 2px 0; font: inherit; font-weight: 600; font-size: 14.5px; color: inherit; text-align: left; overflow-wrap: anywhere; }
+.gt-s { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink2); }
+.gt-s .btn { flex: none; }
 .tt-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px 10px; margin-top: 12px; font-size: 12px; color: var(--ink2); flex-wrap: wrap; }
 /* 순위별 색: 1순위가 가장 눈에 띄게 */
 :root { --p1: #ff3b30; --p2: #ff9500; --p3: #30b0c7; }
@@ -1517,14 +1554,95 @@ details.more .more-in { padding: 0 6px 10px; }
     }).join('') + '</div>';
     mark('tools');
     var P = parts, ordered = ['nav', 'intro', 'mission', 'carry', 'evening', 'kpi', 'events', 'rtnote', 'share', 'tasks', 'plan', 'apply', 'report', 'goals', 'thanks', 'habits', 'tools'];
-    if (!simpleOn) return ordered.map(function (n) { return P[n]; }).join('') + '<button type="button" class="btn sm simple-tg" data-a="simple-toggle">간단히 보기로 바꾸기</button>';
+    var hcard = habitCardHtml(k), wcard = weekGoalsHtml(k);
+    if (!simpleOn) return ordered.map(function (n) { return P[n] + (n === 'kpi' ? hcard + wcard : ''); }).join('') + '<button type="button" class="btn sm simple-tg" data-a="simple-toggle">간단히 보기로 바꾸기</button>';
     // 간단히 보기: 지금·다음 → 오늘 추천 → 할 일만. 나머지는 접어 둔다
     var ttSub = (function () { var pmin = planItems(k).reduce(function (sm, x) { return sm + (x.t ? x.m1 - x.m0 : 0); }, 0), amin = actOn(k).reduce(function (sm, b) { return sm + b.m1 - b.m0; }, 0); return (pmin ? '계획 ' + durTxt(pmin) : '계획 없음') + (amin ? ' · 실제 ' + durTxt(amin) : ''); })();
-    var more2 = P.intro + P.mission + P.apply + P.report + P.goals + P.thanks + P.habits + P.tools;
-    return P.nav + (isToday ? nowNextHtml(k) + recHtml(k) : '') + P.kpi + P.tasks +
+    var more2 = P.intro + P.mission + P.apply + P.report + P.goals + P.thanks + (hcard ? '' : P.habits) + P.tools;
+    return P.nav + (isToday ? nowNextHtml(k) + recHtml(k) : '') + hcard + wcard + P.kpi + P.tasks +
       moreBox('tt', '하루 시간표 · 일정', ttSub, P.events + P.plan) +
       moreBox('more', '더 보기', '리포트 · 목표 · 감사 · 습관 · 도구', more2) +
       '<button type="button" class="btn sm simple-tg" data-a="simple-toggle">전체 보기로 바꾸기</button>';
+  }
+  /* ---------- 습관 달성률 ---------- */
+  function habitRate(k) { if (k > todayKey()) return null; var l = habitsOn(k); if (!l || !l.length) return null; return l.filter(function (x) { return x.done; }).length / l.length; }
+  function habitStreak() {
+    var t = todayKey(), d = t, r = habitRate(d), n = 0;
+    if (r === null || r < 1) d = addDays(t, -1);
+    for (var i = 0; i < 120; i++) { r = habitRate(d); if (r !== null) { if (r < 1) break; n++; } d = addDays(d, -1); }
+    return n;
+  }
+  var rateCls = function (r) { return r === null ? 'n' : r >= 1 ? 'f' : r >= 0.5 ? 'p' : 'z'; };
+  function habitCardHtml(k) {
+    var hb = habitsOn(k); if (!hb || !hb.length) return '';
+    var dn = hb.filter(function (x) { return x.done; }).length, pc = Math.round(dn / hb.length * 100), st = habitStreak(), end = k > todayKey() ? todayKey() : k, dots = '';
+    for (var i = 6; i >= 0; i--) { var d = addDays(end, -i), r = habitRate(d); dots += '<span title="' + md(d) + (r === null ? '' : ' ' + Math.round(r * 100) + '%') + '"><i class="' + rateCls(r) + '"></i><small>' + DOW[dowOf(d)] + '</small></span>'; }
+    var names = hb.slice(0, 7).map(function (x) { return x.done ? '✓ ' + esc(x.name) : '<b>' + esc(x.name) + '</b>'; }).join(' · ') + (hb.length > 7 ? ' 외 ' + (hb.length - 7) + '개' : '');
+    return '<div class="card hab-c" style="--hue:#34c759"><div class="hc-h"><span>습관 · ' + (k === todayKey() ? '오늘' : md(k)) + ' ' + dn + '/' + hb.length + '</span><span>' + (st >= 2 ? '🔥 연속 ' + st + '일 ' : '') + '<button type="button" class="linkbtn" data-a="nav" data-v="routine">열기 ›</button></span></div>' +
+      '<div class="hc-row"><div class="rg" style="--p:' + pc + '%;--c:#2f9e5f"><b>' + pc + '%</b></div><div style="flex:1;min-width:0"><div class="hc-dots">' + dots + '</div><div class="hc-names">' + names + '</div></div></div></div>';
+  }
+  function habitWeekHtml(mon) {
+    var rs = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return habitRate(addDays(mon, i)); }), v = rs.filter(function (r) { return r !== null; });
+    if (!v.length) return '';
+    var avg = Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length * 100);
+    return '<div class="sec-h"><h2>습관 달성률</h2><span>주 평균 ' + avg + '%</span></div><div class="card"><div class="hc-dots" style="justify-content:space-between">' + rs.map(function (r, i) { var d = addDays(mon, i); return '<span style="gap:4px"><i class="' + rateCls(r) + '" style="width:26px;height:26px"></i><small>' + DOW[dowOf(d)] + '</small><small>' + (r === null ? '–' : Math.round(r * 100) + '%') + '</small></span>'; }).join('') + '</div></div>';
+  }
+  function habitMonthHtml(m) {
+    var n = dim(m), start = dowOf(m + '-01'), cells = '', all = [];
+    for (var b = 0; b < (start + 6) % 7; b++) cells += '<i style="visibility:hidden"></i>';
+    for (var d = 1; d <= n; d++) { var k = m + '-' + pad(d), r = habitRate(k); if (r !== null) all.push(r); cells += '<i class="' + rateCls(r) + '" title="' + md(k) + (r === null ? '' : ' ' + Math.round(r * 100) + '%') + '">' + d + '</i>'; }
+    if (!all.length) return '';
+    var avg = Math.round(all.reduce(function (a, c) { return a + c; }, 0) / all.length * 100), perfect = all.filter(function (r) { return r >= 1; }).length;
+    return '<div class="sec-h"><h2>습관 달성률</h2><span>월 평균 ' + avg + '% · 모두 한 날 ' + perfect + '일</span></div><div class="card"><div class="hm">' + ['월', '화', '수', '목', '금', '토', '일'].map(function (x) { return '<i style="background:none;font-weight:700">' + x + '</i>'; }).join('') + cells + '</div><p class="muted" style="margin:8px 0 0;font-size:12px">초록 모두 한 날 · 주황 절반 이상 · 회색 절반 미만 · 점선 습관 없음</p></div>';
+  }
+
+  /* ---------- 목표 한눈에: 진행 · 기준선 · 상태 ---------- */
+  function goalStat(g) {
+    var p = prog(g), its = goalItems(g), r = range(g.lv, g.per), t = todayKey(), tot = dayDiff(r[0], r[1]) + 1;
+    var el = t < r[0] ? 0 : t > r[1] ? tot : dayDiff(r[0], t) + 1, worst = 'done';
+    its.forEach(function (it) { it.pc = paceOf(it); if (SEV.indexOf(it.pc.st) < SEV.indexOf(worst)) worst = it.pc.st; });
+    if (p.done) worst = 'done';
+    return { g: g, p: p, pp: Math.max(0, Math.min(1, p.p)), e: tot ? el / tot : 0, st: worst, its: its, sev: SEV.indexOf(worst) };
+  }
+  var BADST = { miss: 1, over: 1, behind: 1, slow: 1 };
+  function weekGoalsHtml(k) {
+    var mon = monOf(k), gs = goalsOf('w', mon);
+    if (!gs.length) return '<div class="card wk-c" style="--hue:#007aff"><div class="wk-h"><span>이번 주 목표 실행률</span></div><div class="wk-s">아직 주간 목표가 없어요. 월간 목표를 나누면 여기에 실행률이 보여요.</div><div style="margin-top:8px"><button type="button" class="btn sm" data-a="tab" data-v="week">주간 목표 만들기</button></div></div>';
+    var ss = gs.map(goalStat).sort(function (a, b) { return a.sev - b.sev || a.pp - b.pp; });
+    var avg = ss.reduce(function (a, x) { return a + x.pp; }, 0) / ss.length, e = ss[0].e, bad = ss.filter(function (x) { return BADST[x.st]; }), okn = ss.length - bad.length;
+    var col = avg >= e * 0.95 ? '#2f9e5f' : avg >= e * 0.75 ? '#e0a33a' : '#d6455d';
+    var w = bad[0];
+    return '<div class="card wk-c" style="--hue:#007aff"><div class="wk-h"><span>이번 주 목표 실행률</span><span>기준선 ' + Math.round(e * 100) + '%</span></div>' +
+      '<div class="hc-row"><div class="rg" style="--p:' + Math.round(avg * 100) + '%;--c:' + col + '"><b>' + Math.round(avg * 100) + '%</b></div><div class="wk-s" style="flex:1">' + ss.length + '개 중 ' + okn + '개 순조' + (bad.length ? ' · ' + bad.length + '개 뒤처짐<br><b>가장 급한 것: ' + esc(w.g.title) + ' (' + progText(w.g, w.p) + ')</b>' : ' · 잘하고 있어요') + '</div></div>' +
+      ss.slice(0, 3).map(function (x) { return '<div class="wk-r"><div class="wk-t"><span>' + esc(x.g.title) + '</span>' + paceTag(x.st) + '</div><div class="gbar" style="--c:' + esc(areaOf(x.g.area).col) + '"><i style="width:' + Math.round(x.pp * 100) + '%"></i><u style="left:' + Math.round(x.e * 100) + '%"></u></div></div>'; }).join('') +
+      '<div class="wk-s" style="margin-top:6px">검은 눈금 = 지금쯤 와 있어야 할 위치' + (ss.length > 3 ? ' · <button type="button" class="linkbtn" data-a="tab" data-v="week">외 ' + (ss.length - 3) + '개 보기</button>' : '') + '</div></div>';
+  }
+  function gtNode(g, used) {
+    used[g.id] = 1;
+    var s = goalStat(g), it = s.its[0], col = areaOf(g.area).col, lv = { y: '연', m: '월', w: '주' }[g.lv], sub = progText(g, s.p), btn = '';
+    if (!s.p.done && s.its.length === 1 && it && it.pc) {
+      if (!it.check && !XKIND(it) && it.pc.R > 0 && it.pc.left > 0 && (s.st === 'behind' || s.st === 'slow' || g.lv !== 'w')) sub += ' · 하루 ' + fmt(rq(it.pc.R / it.pc.left, dec(it))) + (it.unit || '') + ' 필요';
+      if (g.lv === 'w' && !XKIND(it) && g.mode !== 'kr') btn = hasTask(todayKey(), it) ? '<span class="have">✓ 할 일에 있음</span>' : '<button type="button" class="btn sm" data-a="cu-today" data-id="' + g.id + '" data-k="">＋ 오늘 할 일</button>';
+    }
+    return '<div class="gt-n"><div class="gt-top"><span class="gt-lv">' + lv + '</span><button type="button" class="gt-t" data-a="g-edit" data-id="' + g.id + '">' + esc(g.title) + '</button>' + paceTag(s.st) + '</div>' +
+      '<div class="gbar" style="--c:' + esc(col) + '"><i style="width:' + Math.round(s.pp * 100) + '%"></i><u style="left:' + Math.round(s.e * 100) + '%"></u></div><div class="gt-s"><span>' + sub + '</span>' + btn + '</div></div>';
+  }
+  function treeSec(lv) {
+    var t = todayKey(), y = t.slice(0, 4), m = monthOf(t), w = monOf(t);
+    if ((lv === 'y' && yearK !== y) || (lv === 'm' && monthK !== m) || (lv === 'w' && weekK !== w)) return '';
+    var ys = goalsOf('y', y), ms = goalsOf('m', m), ws = goalsOf('w', w); if (!ys.length && !ms.length && !ws.length) return '';
+    var used = {}, within = function (list, root) { var ids = descIds(root); return list.filter(function (c) { return c.id !== root.id && ids.indexOf(c.id) >= 0 && !used[c.id]; })[0]; };
+    var cards = state.areas.map(function (a) {
+      var groups = [], mine = function (list) { return list.filter(function (g) { return g.area === a.id; }); };
+      mine(ys).forEach(function (yg) { var mg = within(ms, yg), wg = within(ws, mg || yg); used[yg.id] = 1; groups.push([yg, mg, wg]); });
+      mine(ms).filter(function (g) { return !used[g.id] && !groups.some(function (gr) { return gr[1] === g; }); }).forEach(function (mg) { groups.push([null, mg, within(ws, mg)]); });
+      groups.forEach(function (gr) { gr.forEach(function (g) { if (g) used[g.id] = 1; }); });
+      mine(ws).filter(function (g) { return !used[g.id]; }).forEach(function (wg) { used[wg.id] = 1; groups.push([null, null, wg]); });
+      if (!groups.length) return '';
+      var sel = {}; return '<div class="card gt-area" ' + acStyle(a.id) + '><div class="gt-h"><span>' + esc(a.ic) + ' ' + esc(a.name) + '</span><span class="muted">' + groups.length + '개 연결</span></div>' + groups.map(function (gr) { return '<div class="gt-g">' + gr.filter(Boolean).map(function (g) { return gtNode(g, sel); }).join('') + '</div>'; }).join('') + '</div>';
+    }).join('');
+    if (!cards) return '';
+    return '<div class="sec-h"><h2>목표 한눈에</h2><span>연 → 월 → 주 · 눈금은 지금쯤의 위치</span></div>' + cards;
   }
   function moreBox(key, title, sub, inner) { return '<details class="more" data-mk="' + key + '"' + (moreOpen[key] ? ' open' : '') + '><summary><b>' + title + '</b><span>' + sub + '</span></summary><div class="more-in">' + inner + '</div></details>'; }
   document.addEventListener('toggle', function (e) { var mk = e.target && e.target.dataset && e.target.dataset.mk; if (mk) moreOpen[mk] = e.target.open; }, true);
@@ -1713,6 +1831,7 @@ details.more .more-in { padding: 0 6px 10px; }
       var d = addDays(mon, i), s = dayStat(d), ev = eventsOn(d).length;
       return '<button type="button" data-a="goday" data-v="' + d + '" class="' + (d === t ? 'today' : '') + '"><span>' + DOW[parseKey(d).getDay()] + '</span><b>' + parseKey(d).getDate() + '</b><span class="mono">' + (s.n ? s.done + '/' + s.n : '–') + '</span>' + (ev ? '<em class="evd" title="일정 ' + ev + '개">' + ev + '</em>' : '') + '<span class="dd"><i style="width:' + (s.n ? Math.round(s.done / s.n * 100) : 0) + '%"></i></span></button>';
     }).join('') + '</div>';
+    h += habitWeekHtml(mon) + treeSec('w');
     h += '<div class="sec-h"><h2>주간 리포트</h2><span>달성률 · 따라잡기 · 보완할 점</span></div>' + reportCard('w', mon);
     h += '<div class="sec-h"><h2>주간 목표 (영역별)</h2><span>월간 목표를 나눠 이번 주 목표로</span></div>' + areaBlocks('w', mon, mg);
     var s = weekStats(mon), rate = s.n ? Math.round(s.done / s.n * 100) : 0;
@@ -1735,6 +1854,7 @@ details.more .more-in { padding: 0 6px 10px; }
   function vMonth() {
     var m = monthK, t = todayKey(), h = pnav(perLabel('m', m), monthOf(t) === m ? '이번 달' : '', 'm-prev', 'm-next', monthOf(t) === m ? '' : 'm-home');
     var yg = goalsOf('y', m.slice(0, 4));
+    h += treeSec('m') + habitMonthHtml(m);
     h += '<div class="sec-h"><h2>월간 리포트</h2><span>달성률 · 따라잡기 · 보완할 점</span></div>' + reportCard('m', m);
     h += '<div class="sec-h"><h2>월간 목표 (영역별)</h2><span>연간 목표를 남은 달로 나눠요</span></div>' + areaBlocks('m', m, yg);
     h += '<div class="sec-h"><h2>이달의 일정 · 약속</h2><button type="button" class="linkbtn" data-a="ev-new" data-v="' + (monthOf(t) === m ? t : m + '-01') + '">＋ 일정</button></div>';
@@ -1759,11 +1879,12 @@ details.more .more-in { padding: 0 6px 10px; }
     var y = yearK, h = pnav(y + '년', y === todayKey().slice(0, 4) ? '올해' : '', 'y-prev', 'y-next', y === todayKey().slice(0, 4) ? '' : 'y-home');
     var gs = goalsOf('y', y), avg = gs.length ? Math.round(gs.reduce(function (s, g) { return s + prog(g).p; }, 0) / gs.length * 100) : 0;
     h += '<div class="card sum"><div class="sum-n mono">' + avg + '<span class="of">%</span></div><div class="sum-t"><b>연간 목표 평균 진행률</b><span>목표 ' + gs.length + '개 · 달성 ' + gs.filter(function (g) { return prog(g).done; }).length + '개</span></div><div class="bar"><i style="width:' + avg + '%"></i></div></div>';
+    h += treeSec('y');
+    h += '<div class="sec-h"><h2>연간 목표 (영역별)</h2><span>숫자로 적으면 월·주로 나눌 수 있어요</span></div>' + areaBlocks('y', y, null);
+    h += monthRateCard(y);
     h += '<div class="sec-h"><h2>연간 리포트</h2><span>달성률 · 따라잡기 · 보완할 점</span></div>' + reportCard('y', y);
     var ry = obj(state.reviews['y:' + y]);
     h += '<div class="card fb" style="margin-top:10px"><label for="rv-dont" style="margin-top:0">올해의 결심 · 잊지 말 것</label><textarea id="rv-dont" data-rv="y:' + y + '" data-k="dont" rows="2" placeholder="예: 가족이 먼저다. 매주 일요일 저녁엔 바인더를 펼친다.">' + esc(ry.dont || '') + '</textarea></div>';
-    h += '<div class="sec-h"><h2>연간 목표 (영역별)</h2><span>숫자로 적으면 월·주로 나눌 수 있어요</span></div>' + areaBlocks('y', y, null);
-    h += monthRateCard(y);
     h += '<div class="sec-h"><h2>한 해 돌아보기</h2></div>' + reviewBox('y:' + y, [['good', '올해 가장 잘한 것', ''], ['bad', '아쉬운 것', ''], ['next', '내년에 가져갈 것', '']]);
     h += '<div class="sec-h"><h2>한 해 감사 (영역별)</h2><span>연초에 세운 목표를 감사로 돌아봐요</span></div>' + reviewBox('yt:' + y, state.areas.map(function (a) { return ['th-' + a.id, a.ic + ' ' + a.name + '에서 감사한 것', '']; }));
     return h;

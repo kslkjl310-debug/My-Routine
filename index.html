@@ -140,6 +140,12 @@
   .app:active .ai{transform:scale(.92);filter:brightness(.92);}
   .app .l{max-width:76px;text-align:center;line-height:1.25;word-break:keep-all;}
   .hl{background:#fff;border-radius:14px;overflow:hidden;margin:6px 0 10px;}
+  .updbar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);max-width:440px;margin:0 auto;z-index:60;background:#1c1c1e;color:#fff;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.28);font:500 14px var(--font);}
+  .updbar span{flex:1;min-width:0;}
+  .updbar button{border:0;border-radius:10px;padding:8px 12px;font:600 14px var(--font);cursor:pointer;flex:none;}
+  .updbar .go{background:#0a84ff;color:#fff;} .updbar .no{background:transparent;color:#aeaeb2;}
+  .updbar[hidden]{display:none;}
+  .hl-row .v.new{color:var(--ios-blue);font-weight:700;}
   .hl-row{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:10px 16px;border:0;background:none;font:400 15px var(--font);color:#1c1c1e;text-align:left;}
   .hl-row + .hl-row{border-top:.5px solid var(--ios-sep);}
   button.hl-row{cursor:pointer;} button.hl-row:active{background:#e5e5ea;}
@@ -231,6 +237,7 @@
       <!-- 폰: "앱" 탭 = 아이폰 홈 화면처럼 영역별 아이콘(스크립트가 채운다) -->
       <section class="home" id="home" aria-label="앱" hidden></section>
     </div>
+    <div class="updbar" id="updBar" role="status" hidden><span id="updTxt"></span><button type="button" class="no" id="updNo">나중에</button><button type="button" class="go" id="updGo">업데이트 반영하기</button></div>
     <nav class="tabbar" aria-label="주요 화면">
       <button type="button" class="tab active" data-tab="binder" data-tool="binder">
         <svg viewBox="0 0 24 24" aria-hidden="true"><g class="off"><path d="M6 4h10.5A2.5 2.5 0 0 1 19 6.5V20H8.5A2.5 2.5 0 0 1 6 17.5z"/><path d="M6 17.5A2.5 2.5 0 0 1 8.5 15H19"/><path d="M10 8h5"/></g><g class="on"><path d="M6 4h10.5A2.5 2.5 0 0 1 19 6.5V20H8.5A2.5 2.5 0 0 1 6 17.5z" fill="currentColor"/><path d="M6 17.5A2.5 2.5 0 0 1 8.5 15H19M10 8h5" stroke="#fff"/></g></svg>바인더</button>
@@ -340,16 +347,47 @@
         '<div class="hl-row">계정<span class="v" id="homeWho"></span></div>' +
         '<div class="hl-row">저장<span class="v" id="homeConn"></span></div>' +
         '<button type="button" class="hl-row" id="homeVer">버전 기록<span class="v" id="homeVerV"></span></button>' +
+        '<button type="button" class="hl-row" id="homeUpd">업데이트 반영하기<span class="v" id="homeUpdV">확인 중…</span></button>' +
         '<button type="button" class="hl-row" id="homeInstall" hidden>앱으로 설치</button>' +
       '</div>' +
       '<div class="hl"><button type="button" class="hl-row red" id="homeOut">로그아웃</button></div>' +
       '<p class="home-note" id="homeNote"></p></div>';
     $('homeVerV').textContent = window.APP_VERSION ? 'v' + window.APP_VERSION : '';
     $('homeVer').onclick = () => { const av = $('appVer'); if (av) av.click(); };
+    $('homeUpd').onclick = () => applyUpdate();
     $('homeOut').onclick = () => $('logoutBtn').click();
     $('homeInstall').onclick = () => $('installBtn').click();
   }
   drawSide(); drawHome();
+  /* ---------- 업데이트 반영하기: 로그인은 그대로 두고 새 버전을 받아 다시 불러온다 ---------- */
+  let updNew = '', updSkip = '', updAt = 0;
+  const verCmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+  function paintUpd(msg){
+    const v = $('homeUpdV'), bar = $('updBar');
+    if (v) { v.textContent = msg || (updNew ? '새 버전 v' + updNew : '최신이에요'); v.classList.toggle('new', !!updNew && !msg); }
+    if (bar) { const show = !!updNew && updSkip !== updNew && !msg; bar.hidden = !show; if (show) $('updTxt').textContent = '새 버전 v' + updNew + '이 있어요'; }
+  }
+  async function checkUpdate(){
+    try {
+      const r = await fetch('version.js?_=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null;
+      const m = /APP_CHANGELOG\s*=\s*\[\s*\{\s*ver:\s*'([\d.]+)'/.exec(await r.text()); if (!m) return null;
+      updNew = verCmp(m[1], window.APP_VERSION || '0') > 0 ? m[1] : ''; updAt = Date.now(); paintUpd(); return m[1];
+    } catch (e) { return null; }
+  }
+  async function applyUpdate(){
+    const row = $('homeUpd'); if (row) row.disabled = true; $('updGo').disabled = true; paintUpd('반영 중…');
+    await checkUpdate(); paintUpd('반영 중…');
+    await new Promise((r) => setTimeout(r, 1200)); // 방금 적은 기록이 저장될 시간
+    try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map((g) => g.update().catch(() => {}))); } catch (e) {}
+    try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (e) {} // 로그인 정보(계정)는 건드리지 않는다
+    location.reload();
+  }
+  $('updGo').onclick = () => applyUpdate();
+  $('updNo').onclick = () => { updSkip = updNew; paintUpd(); };
+  window.__hubUpdate = { check: checkUpdate, apply: applyUpdate };
+  setTimeout(checkUpdate, 4000);
+  setInterval(checkUpdate, 10 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - updAt > 60000) checkUpdate(); });
 
   // 도구는 처음 열 때 한 번만 불러오고, 전환할 땐 숨겼다 보여서 작업 중인 화면이 그대로 유지된다
   function frameFor(key){

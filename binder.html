@@ -456,6 +456,29 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
 .dayck input { position: absolute; opacity: 0; pointer-events: none; }
 .dayck label:has(input:checked) { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .rtsw { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface2); font-size: 13.5px; margin: 8px 0; }
+/* 멈춤 화면 */
+#pzRoot:empty { display: none; }
+.pz { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; background: color-mix(in srgb, var(--ink) 58%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); animation: pzin .35s ease both; }
+@keyframes pzin { from { opacity: 0; } to { opacity: 1; } }
+.pz-card { width: min(100%, 420px); max-height: 92vh; overflow-y: auto; background: var(--surface); color: var(--ink); border-radius: 26px; padding: 22px 18px 14px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.pz-b { width: 104px; height: 104px; margin: 4px auto 10px; display: flex; align-items: center; justify-content: center; }
+.pz-b span { width: 100px; height: 100px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; color: var(--ink); background: color-mix(in srgb, var(--accent) 26%, var(--surface)); box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 10%, transparent); animation: pzb 8s ease-in-out infinite; }
+@keyframes pzb { 0%, 100% { transform: scale(.72); } 50% { transform: scale(1); } }
+.pz-card h2 { margin: 0 0 2px; font-size: 22px; }
+.pz-s { margin: 0 0 12px; color: var(--ink2); font-size: 14px; }
+.pz-sum { display: flex; justify-content: center; gap: 14px; font-size: 13.5px; color: var(--ink2); margin-bottom: 6px; }
+.pz-sum b { color: var(--ink); font-size: 15px; }
+.pz-list { text-align: left; margin: 8px 0 12px; border-top: 1px solid var(--line); }
+.pz-r { display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.pz-r .pz-t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pz-r .pri { flex: none; margin-right: 6px; }
+.pz-more { font-size: 12.5px; color: var(--ink2); padding: 8px 2px 0; text-align: left; }
+.pz-none { margin: 6px 0 14px; padding: 12px; border-radius: 14px; background: var(--surface2); font-size: 14px; }
+.pz-card .btn.primary { width: 100%; min-height: 48px; font-size: 16px; margin-top: 4px; }
+.pz-card .btn.pz-sec { width: 100%; min-height: 44px; margin-top: 8px; }
+.pz-off { display: inline-block; margin: 12px 0 2px; font-size: 12.5px; color: var(--ink2); background: none; border: 0; text-decoration: underline; padding: 6px; }
+.pzset { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.pzset .btn[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .tt-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px 10px; margin-top: 12px; font-size: 12px; color: var(--ink2); flex-wrap: wrap; }
 /* 순위별 색: 1순위가 가장 눈에 띄게 */
 :root { --p1: #ff3b30; --p2: #ff9500; --p3: #30b0c7; }
@@ -662,6 +685,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
   <main id="main"></main>
 </div>
 <div id="sheetRoot"></div>
+<div id="pzRoot"></div>
 <div class="toast" id="toast" hidden></div>
 <script src="version.js"></script>
 <script>
@@ -1308,6 +1332,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
   /* ---------- 그리기 ---------- */
   function render() {
     autoRt();
+    if (!pzInit && synced) { pzInit = true; pzCheck(); }
     mcache = {}; // 도구 기록이 바뀌었을 수 있으니 지표 값은 그릴 때마다 새로 계산
     $('#tabs').innerHTML = TABS.map(function (t) { return '<button type="button" data-a="tab" data-v="' + t[0] + '"' + (tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('');
     var h = '';
@@ -1318,6 +1343,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
     paintTints(main);
     Object.keys(typed).forEach(function (i) { var x = document.getElementById(i); if (x) x.value = typed[i]; });
     if (keep) { var el = document.getElementById(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
+    paintPz();
   }
   // 섹션마다 은은한 색: 섹션 제목(h2)으로 색을 고르고, 다음 제목 전까지의 카드에 입힌다
   var TINTS = [[/할 일|일정|약속/, '#007aff'], [/일간 계획|시간표/, '#30b0c7'], [/리포트|피드백|돌아보기|달성률/, '#af52de'], [/목표|책/, '#ff9500'], [/시간/, '#a2845e'], [/감사/, '#ff2d55'], [/습관/, '#34c759'], [/사명|비전|꿈|하우스|평생/, '#5856d6']];
@@ -1844,11 +1870,48 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
   function skinSheet() {
     var cur = skin();
     var opt = function (k, d) { return '<button type="button" data-a="skin-set" data-v="' + k + '" aria-pressed="' + (cur === k) + '"><i class="sw ' + k + '" aria-hidden="true"></i><b>' + SKIN_N[k] + '</b><small>' + d + '</small></button>'; };
+    var pzPart = '<h3 style="margin-top:20px">멈춤 화면</h3><p class="muted" style="margin:4px 2px 0;font-size:13px">바인더를 열 때(또는 다른 앱을 쓰다 돌아올 때) 숨 한 번 쉬고 오늘 할 일을 먼저 보여 줘요. 이 기기에만 적용돼요.</p>' +
+      '<div class="pzset"><button type="button" class="btn sm" data-a="pz-toggle" aria-pressed="' + pzCfg.on + '">' + (pzCfg.on ? '켜짐' : '꺼짐') + '</button><span class="muted" style="font-size:13px">다시 보이는 간격</span>' + [1, 3, 10, 30].map(function (m) { return '<button type="button" class="btn sm" data-a="pz-min" data-v="' + m + '" aria-pressed="' + (pzCfg.min === m) + '">' + m + '분</button>'; }).join('') + '</div>' +
+      '<div style="margin-top:10px"><button type="button" class="btn sm" data-a="pz-test">지금 한번 보기</button></div>';
     return '<h3>바인더 모드</h3><div class="skinpick">' + opt('exec', '남색 가죽 표지 · 줄 노트 · 부드러운 명조 제목 · 네모 순위') + opt('casual', '파스텔 표지 · 점 모눈 속지 · 동글동글 제목 · 스티커 순위') + '</div>' +
-      '<p class="muted" style="margin:12px 2px 0">이 기기에만 적용돼요. 할 일·목표 기록은 그대로예요.</p><div style="margin-top:14px;text-align:right"><button type="button" class="btn" data-a="sheet-close">닫기</button></div>';
+      '<p class="muted" style="margin:12px 2px 0">이 기기에만 적용돼요. 할 일·목표 기록은 그대로예요.</p>' + pzPart + '<div style="margin-top:14px;text-align:right"><button type="button" class="btn" data-a="sheet-close">닫기</button></div>';
   }
   (function () { var n = document.getElementById('skinNm'); if (n) n.textContent = SKIN_N[skin()] || '비즈니스'; })();
   function closeSheet() { $('#sheetRoot').innerHTML = ''; }
+
+  /* ---------- 멈춤 화면: 앱을 열 때(또는 다른 앱에서 돌아올 때) 숨 한 번 쉬고 오늘 할 일을 먼저 보여 준다 ---------- */
+  var PZ_KEY = 'binder-pause', PZ_SEEN = 'binder-pause-seen', pzCfg = { on: true, min: 3 }, pzShow = false, pzInit = false, pzLast = '';
+  try { var pz0 = JSON.parse(localStorage.getItem(PZ_KEY) || 'null'); if (pz0) pzCfg = { on: pz0.on !== false, min: [1, 3, 10, 30].indexOf(+pz0.min) >= 0 ? +pz0.min : 3 }; } catch (e) {}
+  function pzSave() { try { localStorage.setItem(PZ_KEY, JSON.stringify(pzCfg)); } catch (e) {} }
+  function pzSeen(set) { try { if (set) { localStorage.setItem(PZ_SEEN, String(Date.now())); return 0; } return +localStorage.getItem(PZ_SEEN) || 0; } catch (e) { return 0; } }
+  function pzOpen() { closeSheet(); pzShow = true; dayK = todayKey(); tab = 'today'; render(); }
+  function pzCheck() { if (!pzCfg.on || pzShow) return; if (pzSeen() && Date.now() - pzSeen() < pzCfg.min * 60000) return; pzOpen(); }
+  function pzHtml() {
+    var k = todayKey(), hr = new Date().getHours(), hi = hr < 5 ? '늦은 시간이에요' : hr < 11 ? '좋은 아침이에요' : hr < 18 ? '오후도 힘내요' : '하루를 마무리해요';
+    var l = tasksOn(k).filter(function (t) { return t.st !== 'moved' && t.st !== 'drop'; }), st = dayStat(k);
+    var op = l.filter(function (t) { return !taskDone(t, k); }).sort(function (a, b) { return 'ABC'.indexOf(a.pri) - 'ABC'.indexOf(b.pri) || (minOf(a.time) < 0 ? 9999 : minOf(a.time)) - (minOf(b.time) < 0 ? 9999 : minOf(b.time)); });
+    var A = l.filter(function (t) { return t.pri === 'A'; }), Ad = A.filter(function (t) { return taskDone(t, k); }).length;
+    var h = '<div class="pz" role="dialog" aria-modal="true" aria-label="멈춤 화면"><div class="pz-card"><div class="pz-b" aria-hidden="true"><span>숨 한 번</span></div><h2>' + hi + '</h2><p class="pz-s">잠깐 숨 고르고, 오늘 할 일을 봐요.</p>';
+    if (!l.length) {
+      var canRt = state.rt.some(function (r) { return r.days.indexOf(dowOf(k)) >= 0; }), canSh = shareAddable(k).length > 0;
+      h += '<div class="pz-none">아직 오늘 계획이 없어요. 1분이면 돼요.</div>';
+      if (canRt || canSh) h += '<button type="button" class="btn primary" data-a="pz-fill">기본 일과 · 오늘 몫으로 채우기</button><button type="button" class="btn pz-sec" data-a="pz-write">직접 적을게요</button>';
+      else h += '<button type="button" class="btn primary" data-a="pz-write">오늘 할 일 적으러 가기</button>';
+    } else {
+      h += '<div class="pz-sum"><span><b>' + st.done + '/' + st.n + '</b> 끝낸 일</span>' + (A.length ? '<span><b>' + Ad + '/' + A.length + '</b> 1순위</span>' : '') + '</div>';
+      if (op.length) h += '<div class="pz-list">' + op.slice(0, 4).map(function (t) { return '<div class="pz-r"><button type="button" class="tick" data-a="t-tick" data-id="' + t.id + '" aria-label="완료로 표시"></button><span class="pz-t"><i class="pri ' + t.pri + '">' + PRI_N[t.pri] + '</i>' + esc(t.t) + '</span>' + (t.time ? '<span class="mono muted">' + esc(t.time) + '</span>' : '') + '</div>'; }).join('') + (op.length > 4 ? '<div class="pz-more">그 밖에 ' + (op.length - 4) + '개</div>' : '') + '</div>';
+      else h += '<div class="pz-none">오늘 할 일을 모두 끝냈어요. 잘했어요!</div>';
+      h += '<button type="button" class="btn primary" data-a="pz-close">바인더 열기</button>';
+    }
+    return h + '<button type="button" class="pz-off" data-a="pz-off">이 화면 끄기</button></div></div>';
+  }
+  function paintPz() {
+    var r = $('#pzRoot'); if (!r) return;
+    if (!pzShow) { if (r.innerHTML) { r.innerHTML = ''; pzLast = ''; } return; }
+    var hh = pzHtml(); if (hh !== pzLast) { pzLast = hh; r.innerHTML = hh; }
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') pzSeen(true); else if (synced) pzCheck(); });
+  window.addEventListener('pagehide', function () { pzSeen(true); });
   function areaOpts(sel) { return state.areas.map(function (a) { return '<option value="' + a.id + '"' + (a.id === sel ? ' selected' : '') + '>' + esc(a.name) + '</option>'; }).join(''); }
   // 목표 수치 칸: 예상 기록은 1:50:00처럼 적고, 나머지는 숫자 키패드
   var sheetArea = 'work';
@@ -2007,6 +2070,13 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
       case 'kr-row-add': { var kl = document.getElementById('krList'); if (kl) { kl.insertAdjacentHTML('beforeend', krRow(null)); var ins = kl.querySelectorAll('[name=krt]'); ins[ins.length - 1].focus(); } return; }
       case 'kr-row-del': { var row = el.closest('.krrow'); if (row) row.remove(); return; }
       case 'kr-inc': case 'kr-dec': { g = goalById(id); if (!g) return; var kk = g.krs.filter(function (x) { return x.id === el.dataset.k; })[0]; if (!kk) return; kk.cnt = Math.max(0, num(kk.cnt) + (a === 'kr-inc' ? 1 : -1)); commit(); return; }
+      case 'pz-close': pzShow = false; pzSeen(true); paintPz(); window.scrollTo(0, 0); return;
+      case 'pz-off': pzCfg.on = false; pzSave(); pzShow = false; pzSeen(true); paintPz(); toast('멈춤 화면을 껐어요. 🎨 버튼에서 다시 켤 수 있어요.'); return;
+      case 'pz-write': pzShow = false; pzSeen(true); paintPz(); window.scrollTo(0, 0); setTimeout(function () { var ti = document.getElementById('taskIn'); if (ti) ti.focus(); }, 60); return;
+      case 'pz-fill': { var fn = applyRt(todayKey()), fs2 = 0; state.rtDone[todayKey()] = 1; shareAddable(todayKey()).forEach(function (it) { if (shareToday(it)) fs2++; }); pruneTasks(); commit(); toast(fn + fs2 ? '오늘 할 일 ' + (fn + fs2) + '개를 채웠어요.' : '채울 게 없어요. 직접 적어 주세요.'); return; }
+      case 'pz-toggle': pzCfg.on = !pzCfg.on; pzSave(); openSheet(skinSheet()); return;
+      case 'pz-min': pzCfg.min = +v; pzSave(); openSheet(skinSheet()); return;
+      case 'pz-test': pzSeen(true); pzShow = false; pzOpen(); return;
       case 'share-all': { var sn = 0; shareAddable(todayKey()).forEach(function (it) { if (shareToday(it)) sn++; }); if (sn) { pruneTasks(); commit(); toast('오늘 몫 ' + sn + '개를 오늘 할 일에 넣었어요.'); } else toast('지금은 넣을 오늘 몫이 없어요.'); return; }
       case 'rt-open': rtSheet(); return;
       case 'rt-apply': { var rn = applyRt(dayK); if (rn) { commit(); toast('기본 일과 ' + rn + '개를 ' + (dayK === todayKey() ? '오늘' : md(dayK)) + ' 할 일에 넣었어요.'); } else toast('넣을 기본 일과가 없어요. 이미 다 들어 있거나 이 요일에 해당하는 게 없어요.'); closeSheet(); return; }

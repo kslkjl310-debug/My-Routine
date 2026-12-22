@@ -403,11 +403,11 @@
     const uid = await user.id(); if (!uid) return null;
     const ref = db.doc('data/users/' + uid + '/hub-activity'), s = await ref.get();
     const d0 = s.exists ? (s.data() || {}) : {};
-    return { ref, days: d0.days || {}, meas: d0.meas || {}, plan: d0.plan || {}, wk: d0.wk || {} };
+    return { ref, days: d0.days || {}, meas: d0.meas || {}, plan: d0.plan || {}, wk: d0.wk || {}, evt: d0.evt || {} };
   }
   function saveAct(a){
     clearTimeout(actTimer);
-    actTimer = setTimeout(() => { a.ref.set(JSON.parse(JSON.stringify({ days: a.days, meas: a.meas, plan: a.plan, wk: a.wk }))).catch(() => {}); }, 800);
+    actTimer = setTimeout(() => { a.ref.set(JSON.parse(JSON.stringify({ days: a.days, meas: a.meas, plan: a.plan, wk: a.wk, evt: a.evt || {} }))).catch(() => {}); }, 800);
   }
   // 도구가 "그날 이만큼 했다"는 수치(예: 읽은 장 수)와 "그날 하기로 계획한 양"(예: 러닝 계획 9km)을 알려 주면 날짜·도구별로 남긴다
   async function reportMeasure(key, r){
@@ -417,7 +417,18 @@
       const a = await actLoad; if (!a) return;
       let changed = false;
       // 아직 오지 않은 날의 0은 남기지 않는다(날짜 수 제한 때문에 지난 기록이 밀려나지 않게)
-      if (((a.meas[r.date] || {})[key]) !== r.value && !(r.value === 0 && r.date > dayKey() && (a.meas[r.date] || {})[key] === undefined)) { a.meas[r.date] = a.meas[r.date] || {}; a.meas[r.date][key] = r.value; changed = true; }
+      const prevV = (a.meas[r.date] || {})[key];
+      if (prevV !== r.value && !(r.value === 0 && r.date > dayKey() && prevV === undefined)) {
+        a.meas[r.date] = a.meas[r.date] || {}; a.meas[r.date][key] = r.value; changed = true;
+        // 오늘 값이 늘었을 때 그 시각을 남긴다(바인더 "실제" 칸에 앱 블록으로 보여 주려고). 도구를 막 연 직후의 첫 보고는 제외
+        if (r.date === dayKey() && r.value > (typeof prevV === 'number' ? prevV : 0) && (typeof prevV === 'number' || Date.now() - (frameLoadedAt[key] || 0) > 5000)) {
+          a.evt = a.evt || {};
+          const ed = (a.evt[r.date] = a.evt[r.date] || {}), ek = (ed[key] = ed[key] || []);
+          ek.push([Date.now(), Math.round((r.value - (typeof prevV === 'number' ? prevV : 0)) * 100) / 100]);
+          while (ek.length > 60) ek.shift();
+          const dks = Object.keys(a.evt).sort(); while (dks.length > 21) delete a.evt[dks.shift()];
+        }
+      }
       if (typeof r.planKm === 'number' && isFinite(r.planKm)) {
         const cur = (a.plan[r.date] || {})[key], km = r.planKm > 0 ? r.planKm : null, kind = String(r.planKind || '').slice(0, 20);
         const same = km == null ? !cur : !!(cur && cur.km === km && cur.kind === kind);

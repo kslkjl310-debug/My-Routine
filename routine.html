@@ -224,6 +224,10 @@ h1.date { margin: 2px 0 0; font-size: 26px; line-height: 1.25; font-weight: 700;
 .verse .acts { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* routine list */
+details.dn > summary { list-style: none; cursor: pointer; padding: 11px 14px; font-size: 13px; font-weight: 600; color: var(--ink2); border-top: 1px solid var(--line); }
+details.dn > summary::-webkit-details-marker { display: none; }
+details.dn > summary::after { content: ' ›'; }
+details.dn[open] > summary::after { content: ' ⌄'; }
 .list { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 14px; min-height: 62px; }
 .row + .row { border-top: 1px solid var(--line); }
@@ -701,6 +705,8 @@ html.emb .sheet { border-radius: 18px; }
       (list.length > shown.length ? '<div class="verse-more">외 ' + (list.length - shown.length) + '구절</div>' : '') +
       '<div class="acts"><button type="button" class="btn' + (left ? ' primary' : '') + '" data-act="open-tool" data-tool="verse">' + (left ? '암송하러 가기' : '다시 보기') + '</button></div></div>';
   }
+  var dnOpen = {};
+  document.addEventListener('toggle', function (e) { var g = e.target && e.target.dataset && e.target.dataset.g; if (g) dnOpen[g] = e.target.open; }, true);
   function renderToday() {
     var k = viewKey, isToday = k === todayKey();
     var list = listFor(k), done = list.filter(function (r) { return status(r, k).done; }).length;
@@ -710,11 +716,11 @@ html.emb .sheet { border-radius: 18px; }
     var due = isToday && state.remind ? dueRoutines() : [];
     if (due.length) {
       var r0 = due[0];
-      h += '<div class="notice" role="alert"><span><b>지금 할 시간이에요.</b> ' + esc(r0.name) + ' (' + r0.time + ')' + (due.length > 1 ? ' 외 ' + (due.length - 1) + '개' : '') + '</span><span class="acts">' +
+      h += '<div class="notice" role="alert"><span><b>지금 할 시간이에요.</b> ' + due.slice(0, 3).map(function (x) { return esc(x.name) + ' (' + x.time + ')'; }).join(', ') + (due.length > 3 ? ' 외 ' + (due.length - 3) + '개' : '') + '</span><span class="acts">' +
         (r0.link === 'none' ? '<button type="button" class="btn" data-act="banner-done" data-id="' + r0.id + '">완료</button>' : '') +
         '<button type="button" class="btn" data-act="banner-dismiss" data-id="' + r0.id + '">나중에</button></span></div>';
     }
-    if (!state.hideIntro) {
+    if (!state.hideIntro && !state.updatedAt) {
       h += '<div class="notice info"><span><b>예시 루틴 ' + state.routines.length + '개로 시작했어요.</b> 루틴 탭에서 마음대로 고치거나 지울 수 있어요.</span><span class="acts"><button type="button" class="btn" data-act="intro-dismiss">확인</button></span></div>';
     }
 
@@ -734,7 +740,9 @@ html.emb .sheet { border-radius: 18px; }
       groups.forEach(function (g) {
         var items = list.filter(g[2]).sort(function (a, b) { return (a.time || '99') < (b.time || '99') ? -1 : 1; });
         if (!items.length) return;
-        h += '<div><div class="sec-h"><h2>' + g[0] + '</h2><span>' + g[1] + '</span></div><div class="list">' + items.map(function (r) { return rowHtml(r, k); }).join('') + '</div></div>';
+        var pend = items.filter(function (r) { return !status(r, k).done; }), dn = items.filter(function (r) { return status(r, k).done; });
+        h += '<div><div class="sec-h"><h2>' + g[0] + '</h2><span>' + (dn.length && !pend.length ? '모두 마쳤어요 · ' + dn.length + '개' : g[1]) + '</span></div><div class="list">' + pend.map(function (r) { return rowHtml(r, k); }).join('') +
+          (dn.length ? '<details class="dn"' + (dnOpen[g[0]] ? ' open' : '') + ' data-g="' + g[0] + '"><summary>끝낸 루틴 ' + dn.length + '개</summary>' + dn.map(function (r) { return rowHtml(r, k); }).join('') + '</details>' : '') + '</div></div>';
       });
     }
     $('#pane-today').innerHTML = h;

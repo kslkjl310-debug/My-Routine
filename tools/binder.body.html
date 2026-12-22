@@ -373,7 +373,8 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
 .rtsw { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface2); font-size: 13.5px; margin: 8px 0; }
 /* 멈춤 화면 */
 #pzRoot:empty { display: none; }
-.pz { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; background: color-mix(in srgb, var(--ink) 58%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); animation: pzin .35s ease both; }
+.pz { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 18px; background: color-mix(in srgb, var(--ink) 58%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.pz.pz-in { animation: pzin .35s ease both; }
 @keyframes pzin { from { opacity: 0; } to { opacity: 1; } }
 .pz-card { width: min(100%, 420px); max-height: 92vh; overflow-y: auto; background: var(--surface); color: var(--ink); border-radius: 26px; padding: 22px 18px 14px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
 .pz-b { width: 104px; height: 104px; margin: 4px auto 10px; display: flex; align-items: center; justify-content: center; }
@@ -392,8 +393,35 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
 .pz-card .btn.primary { width: 100%; min-height: 48px; font-size: 16px; margin-top: 4px; }
 .pz-card .btn.pz-sec { width: 100%; min-height: 44px; margin-top: 8px; }
 .pz-off { display: inline-block; margin: 12px 0 2px; font-size: 12.5px; color: var(--ink2); background: none; border: 0; text-decoration: underline; padding: 6px; }
+.pz-sec2 { text-align: left; margin: 12px 0 2px; font-size: 12.5px; font-weight: 700; color: var(--ink2); }
+.pz-now { text-align: left; border-top: 1px solid var(--line); margin: 6px 0 10px; }
+.pz-r .btn.sm { flex: none; }
+.pz-mv { display: flex; gap: 6px; flex: none; }
+.pz-form { display: flex; gap: 6px; margin: 4px 0 6px; }
+.pz-form input { flex: 1; min-width: 0; min-height: 42px; border: 1px solid var(--line); border-radius: 10px; padding: 0 11px; background: var(--surface); }
+.pz-hab { text-align: left; font-size: 13.5px; padding: 8px 2px; color: var(--ink2); }
 .pzset { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
 .pzset .btn[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+/* 간단 보기: 지금·다음, 오늘 추천, 더 보기 */
+.nowc, .rec { padding: 12px 14px; margin-top: 12px; }
+.nowc-h, .rec-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--ink2); margin-bottom: 2px; }
+.nowc-r, .rec-r { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.nowc-r + .nowc-r, .rec-r + .rec-r { border-top: 1px solid var(--line); }
+.nowc-t { flex: none; min-width: 34px; font-size: 12px; font-weight: 700; color: var(--accent); }
+.nowc-r.now .nowc-t { color: var(--p1); }
+.nowc-r.hab .nowc-t { color: #2f9e5f; }
+.nowc-b, .rec-b { flex: 1; min-width: 0; }
+.nowc-b b, .rec-b b { display: block; font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.nowc-b small, .rec-b small { color: var(--ink2); font-size: 12px; }
+details.more { margin-top: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+details.more > summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 14px 16px; cursor: pointer; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary b { font-size: 16px; }
+details.more > summary span { flex: 1; text-align: right; font-size: 12.5px; color: var(--ink2); }
+details.more > summary::after { content: "›"; font-size: 20px; color: var(--ink2); transition: transform .15s; }
+details.more[open] > summary::after { transform: rotate(90deg); }
+details.more .more-in { padding: 0 6px 10px; }
+.simple-tg { display: block; margin: 16px auto 4px; }
 .tt-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px 10px; margin-top: 12px; font-size: 12px; color: var(--ink2); flex-wrap: wrap; }
 /* 순위별 색: 1순위가 가장 눈에 띄게 */
 :root { --p1: #ff3b30; --p2: #ff9500; --p3: #30b0c7; }
@@ -689,7 +717,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
   function eachDay(a, b, fn) { for (var k = a; k <= b; k = addDays(k, 1)) fn(k); }
 
   /* ---------- 상태 ---------- */
-  function blank() { return { v: 1, updatedAt: 0, areas: clone(AREAS0), mission: '', vision: '', values: '', dreams: [], goals: [], tasks: {}, events: [], reviews: {}, tm: {}, intro: true, birth: '', life: [], thanks: {}, time: {}, act: {}, applied: {}, rt: [], rtOn: true, rtDone: {} }; }
+  function blank() { return { v: 1, updatedAt: 0, areas: clone(AREAS0), mission: '', vision: '', values: '', dreams: [], goals: [], tasks: {}, events: [], reviews: {}, tm: {}, intro: true, birth: '', life: [], thanks: {}, time: {}, act: {}, applied: {}, rt: [], rtOn: true, rtDone: {}, wrapDone: {} }; }
   var arr = function (x) { return Array.isArray(x) ? x : []; };
   var obj = function (x) { return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; };
   function normGoal(g) {
@@ -745,7 +773,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
       })(),
       time: (function () { var o = {}; Object.keys(obj(s.time)).forEach(function (k) { var p = String(obj(s.time[k]).p || ''); if (/[a-f]/.test(p)) o[k] = { p: p.slice(0, NSLOT) }; }); return o; })(),
       applied: obj(s.applied),
-      rt: arr(s.rt).map(normRt).filter(Boolean), rtOn: s.rtOn !== false, rtDone: obj(s.rtDone)
+      rt: arr(s.rt).map(normRt).filter(Boolean), rtOn: s.rtOn !== false, rtDone: obj(s.rtDone), wrapDone: obj(s.wrapDone)
     };
   }
   function readLocal() { try { var raw = localStorage.getItem(KEY); if (raw) return norm(JSON.parse(raw)); } catch (e) {} return null; }
@@ -1155,6 +1183,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
     Object.keys(state.time).forEach(function (k) { if (k < lim) delete state.time[k]; });
     Object.keys(state.act).forEach(function (k) { if (k < lim || !state.act[k].length) delete state.act[k]; });
     Object.keys(state.rtDone).sort().slice(0, -60).forEach(function (k) { delete state.rtDone[k]; });
+    Object.keys(state.wrapDone).sort().slice(0, -60).forEach(function (k) { delete state.wrapDone[k]; });
   }
   function dayStat(d) { var l = tasksOn(d), n = 0, dn = 0; l.forEach(function (t) { if (t.st === 'moved' || t.st === 'drop') return; n++; if (taskDone(t, d)) dn++; }); return { n: n, done: dn }; }
 
@@ -1224,23 +1253,26 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
   }
 
   /* ---------- 습관 루틴(루틴 도구의 기록을 읽기만 한다) ---------- */
+  // 허브 밖에서 열었을 때(시험)도 같은 기기의 습관 루틴 기록을 읽는다
+  function localRt() { try { var j = JSON.parse(localStorage.getItem('routine-hub-v1') || 'null'); return j && Array.isArray(j.routines) ? j : null; } catch (e) { return null; } }
   function habitsOn(k) {
-    if (!rt || !Array.isArray(rt.routines)) return null;
+    var R = rt || localRt();
+    if (!R || !Array.isArray(R.routines)) return null;
     var mv = function (r, d) { var x = (meas[d] || {})[r.tool]; return typeof x === 'number' ? x : (((activity[d] || {})[r.tool]) || 0); };
-    return rt.routines.filter(function (r) {
+    return R.routines.filter(function (r) {
       if (!(k >= (r.created || '') && (!r.ended || k < r.ended))) return false;
       if (r.link === 'tool' && r.mode === 'plan') return !!((planMap[k] || {})[r.tool]);
       return (Array.isArray(r.days) && r.days.length ? r.days : [0, 1, 2, 3, 4, 5, 6]).map(Number).indexOf(dowOf(k)) >= 0;
     }).map(function (r) {
       var done = false;
-      if (r.link === 'none' || !r.link) done = !!(rt.logs && rt.logs[k] && rt.logs[k][r.id]);
-      else if (r.link === 'note') done = !!(((rt.notes || {})[k] || {}).text || '').trim();
+      if (r.link === 'none' || !r.link) done = !!(R.logs && R.logs[k] && R.logs[k][r.id]);
+      else if (r.link === 'note') done = !!(((R.notes || {})[k] || {}).text || '').trim();
       else if (r.link === 'tool') {
         if (r.mode === 'week') { var w0 = monOf(k), sm = 0; for (var i = 0; i < 7; i++) sm += mv(r, addDays(w0, i)); done = sm >= (r.goal || ((wkMap[w0] || {})[r.tool]) || 1); }
         else if (r.mode === 'plan') { var pl = (planMap[k] || {})[r.tool]; done = !!(pl && pl.km > 0 && mv(r, k) >= pl.km * 0.9); }
         else done = mv(r, k) >= (r.goal || 1);
-      } else done = (((rt.metrics || {})[k] || {})[r.link] || 0) >= (r.goal || 1);
-      return { name: r.name, done: done };
+      } else done = (((R.metrics || {})[k] || {})[r.link] || 0) >= (r.goal || 1);
+      return { id: r.id, name: r.name, done: done, time: r.time || '' };
     });
   }
 
@@ -1266,6 +1298,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
   function paintTints(root) {
     var hue = '#007aff', n = 0, grp = null;
     Array.prototype.slice.call(root.children).forEach(function (el) {
+      if (el.classList.contains('more')) { grp = null; var inn = el.querySelector('.more-in'); if (inn) paintTints(inn); return; }
       if (el.classList.contains('sec-h')) {
         var t = (el.querySelector('h2') || {}).textContent || ''; hue = '';
         TINTS.some(function (x) { if (x[0].test(t)) { hue = x[1]; return true; } return false; });
@@ -1422,21 +1455,31 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
   function vToday() {
     var k = dayK, d = parseKey(k), isToday = k === todayKey(), l = tasksOn(k), st = dayStat(k), h = '';
     var A = l.filter(function (t) { return t.pri === 'A' && t.st !== 'moved' && t.st !== 'drop'; }), Ad = A.filter(function (t) { return taskDone(t, k); }).length;
+    var parts = {}, mark = function (n) { parts[n] = h; h = ''; };
     h += pnav((d.getMonth() + 1) + '월 ' + d.getDate() + '일', DOW[d.getDay()] + '요일' + (isToday ? ' · 오늘' : ''), 'd-prev', 'd-next', isToday ? '' : 'd-home');
+    mark('nav');
     if (state.intro) h += '<div class="notice info"><span><b>3P 바인더 사용 순서</b> 사명 → 연간 목표(영역별) → 월간·주간으로 나누기 → 오늘 할 일(1·2·3순위) → 주간 피드백</span><span class="acts"><button type="button" class="btn sm" data-a="tab" data-v="mission">사명부터</button><button type="button" class="btn sm" data-a="intro-off">닫기</button></span></div>';
+    mark('intro');
     if (state.mission.trim()) h += '<div class="card mission"><p><b>나의 사명</b>' + esc(state.mission.trim()) + '</p></div>';
+    mark('mission');
     var yd = addDays(k, -1), left = isToday ? tasksOn(yd).filter(function (t) { return !t.st && !taskDone(t, yd); }) : [];
     if (left.length) h += '<div class="notice"><span>어제 못 한 일 ' + left.length + '개가 있어요.</span><span class="acts"><button type="button" class="btn sm" data-a="carry">오늘로 옮기기</button></span></div>';
+    mark('carry');
     // 3P: 계획은 전날 저녁에 미리 세운다
     if (isToday && new Date().getHours() >= 18 && !tasksOn(addDays(k, 1)).length) h += '<div class="notice info"><span>저녁 30분, <b>내일 할 일</b>을 미리 적어 두면 아침이 가벼워요.</span><span class="acts"><button type="button" class="btn sm" data-a="d-next">내일 계획하기</button></span></div>';
+    mark('evening');
     var pct = st.n ? Math.round(st.done / st.n * 100) : 0;
     var pm = 0; l.forEach(function (t) { if (t.st !== 'moved' && t.st !== 'drop' && minOf(t.time) >= 0) pm += durOf(t.dur); });
     if (skin()) h += '<div class="card kpi"><div><b>' + st.done + '/' + st.n + '</b>끝낸 일</div><div><b>' + Ad + '/' + A.length + '</b>1순위</div><div><b>' + (pm ? fmt(Math.round(pm / 6) / 10) + '시간' : '–') + '</b>계획</div></div>';
     else h += '<div class="card sum" style="margin-top:12px"><div class="dring' + (st.n && st.done === st.n ? ' full' : '') + '" style="--p:' + pct + '%"><span>' + st.done + '<small>/' + st.n + '</small></span></div><div class="sum-t"><b>' + (st.n ? (st.done === st.n ? '오늘 할 일을 다 했어요' : '오늘 할 일') : '오늘 할 일을 적어 보세요') + '</b><span>1순위 할 일 ' + Ad + '/' + A.length + ' 완료 · 미룬 일 ' + l.filter(function (t) { return t.st === 'moved'; }).length + '개</span></div></div>';
+    mark('kpi');
     var evs = eventsOn(k);
     if (evs.length) h += '<div class="sec-h"><h2>일정</h2></div><div class="card">' + evs.map(function (e) { return '<div class="ev-row" ' + acStyle(e.area || 'work') + '><span class="mono">' + esc(e.time || '··:··') + '</span><span class="tx">' + esc(evLabel(e, k)) + '</span>' + (e.area ? chip(e.area) : '') + '</div>'; }).join('') + '</div>';
+    mark('events');
     if (rtNote && rtNote.d === k) h += '<div class="notice info"><span>기본 일과 <b>' + rtNote.n + '개</b>를 오늘 할 일에 넣었어요.</span><span class="acts"><button type="button" class="btn sm" data-a="rt-open">설정</button><button type="button" class="btn sm" data-a="rt-note-off">확인</button></span></div>';
+    mark('rtnote');
     if (isToday) { var sa = shareAddable(k); if (sa.length) h += '<div class="notice info"><span>이번 주 목표에서 <b>오늘 몫 ' + sa.length + '개</b>가 아직 할 일에 없어요.</span><span class="acts"><button type="button" class="btn sm" data-a="share-all">모두 넣기</button></span></div>'; }
+    mark('share');
     h += '<div class="sec-h"><h2>할 일</h2><span><button type="button" class="linkbtn" data-a="rt-open">↻ 기본 일과' + (state.rt.length ? ' ' + state.rt.length : '') + '</button></span></div><div class="list">';
     var order = ['A', 'B', 'C'], any = false;
     order.forEach(function (p) { l.filter(function (t) { return t.pri === p; }).forEach(function (t) { any = true; h += taskRow(t, k); }); });
@@ -1448,24 +1491,79 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
       '<div class="prihint p-' + addPri + '"><b>' + PRI_N[addPri] + '</b> ' + PRI_D[addPri] + '</div>';
     var wg = goalsOf('w', monOf(k)).filter(function (g) { return !prog(g).done; });
     if (wg.length) h += '<div class="pickgoals">' + wg.map(function (g) { return '<button type="button" data-a="from-goal" data-id="' + g.id + '" ' + acStyle(g.area) + '>＋ ' + esc(g.title) + '</button>'; }).join('') + '</div>';
+    mark('tasks');
     h += planCard(k);
+    mark('plan');
     var ap = k >= todayKey() ? applyItems() : [];
     if (ap.length) h += '<div class="sec-h"><h2>책에서 적용할 것</h2><span>독서 체크의 본·깨·적</span></div><div class="pickgoals">' + ap.map(function (x) { return '<button type="button" data-a="apply" data-id="' + esc(x.id) + '" data-v="' + esc(x.t) + '" title="' + esc(x.book) + '" ' + acStyle('grow') + '>＋ ' + esc(x.t) + '</button>'; }).join('') + '</div>';
+    mark('apply');
     var dr = dayReport(k); if (dr) h += '<div class="sec-h"><h2>일간 리포트</h2><span>오늘 몫 · 보완할 점</span></div>' + dr;
+    mark('report');
     var allW = goalsOf('w', monOf(k));
     if (allW.length) h += '<div class="sec-h"><h2>이번 주 목표</h2><button type="button" class="linkbtn" data-a="tab" data-v="week">주간 보기</button></div><div class="list">' + allW.map(goalRow).join('') + '</div>';
+    mark('goals');
     h += thanksCard(k);
+    mark('thanks');
     var hb = habitsOn(k);
     h += '<div class="sec-h"><h2>습관 루틴</h2><button type="button" class="linkbtn" data-a="nav" data-v="routine">습관 루틴 열기</button></div><div class="card">';
     if (!hb) h += '<span class="muted">목표와 상관없는 매일의 습관(물 마시기, 스트레칭, 일기 등)은 "습관 루틴"에서 따로 관리해요. 허브에서 열면 오늘 습관이 여기에 같이 보여요.</span>';
     else if (!hb.length) h += '<span class="muted">오늘 예정된 습관이 없어요.</span>';
     else { var hd = hb.filter(function (x) { return x.done; }).length; h += '<b>' + hd + ' / ' + hb.length + '</b> <span class="muted">오늘 습관 완료 · 체크는 습관 루틴에서 해요</span><div class="habits">' + hb.map(function (x) { return '<span class="' + (x.done ? 'on' : '') + '">' + (x.done ? '✓ ' : '') + esc(x.name) + '</span>'; }).join('') + '</div>'; }
     h += '</div>';
+    mark('habits');
     h += '<div class="sec-h"><h2>영역별 도구</h2></div><div class="card tools">' + state.areas.map(function (a) {
       var ts = AREA_TOOLS[a.id] || []; if (!ts.length) return '';
       return '<div class="tr" ' + acStyle(a.id) + '><b><span class="chip" ' + acStyle(a.id) + '>' + esc(a.name) + '</span></b>' + ts.map(function (t) { return '<button type="button" class="btn sm" data-a="nav" data-v="' + t + '">' + esc(SHORT[t] || t) + '</button>'; }).join('') + '</div>';
     }).join('') + '</div>';
-    return h;
+    mark('tools');
+    var P = parts, ordered = ['nav', 'intro', 'mission', 'carry', 'evening', 'kpi', 'events', 'rtnote', 'share', 'tasks', 'plan', 'apply', 'report', 'goals', 'thanks', 'habits', 'tools'];
+    if (!simpleOn) return ordered.map(function (n) { return P[n]; }).join('') + '<button type="button" class="btn sm simple-tg" data-a="simple-toggle">간단히 보기로 바꾸기</button>';
+    // 간단히 보기: 지금·다음 → 오늘 추천 → 할 일만. 나머지는 접어 둔다
+    var ttSub = (function () { var pmin = planItems(k).reduce(function (sm, x) { return sm + (x.t ? x.m1 - x.m0 : 0); }, 0), amin = actOn(k).reduce(function (sm, b) { return sm + b.m1 - b.m0; }, 0); return (pmin ? '계획 ' + durTxt(pmin) : '계획 없음') + (amin ? ' · 실제 ' + durTxt(amin) : ''); })();
+    var more2 = P.intro + P.mission + P.apply + P.report + P.goals + P.thanks + P.habits + P.tools;
+    return P.nav + (isToday ? nowNextHtml(k) + recHtml(k) : '') + P.kpi + P.tasks +
+      moreBox('tt', '하루 시간표 · 일정', ttSub, P.events + P.plan) +
+      moreBox('more', '더 보기', '리포트 · 목표 · 감사 · 습관 · 도구', more2) +
+      '<button type="button" class="btn sm simple-tg" data-a="simple-toggle">전체 보기로 바꾸기</button>';
+  }
+  function moreBox(key, title, sub, inner) { return '<details class="more" data-mk="' + key + '"' + (moreOpen[key] ? ' open' : '') + '><summary><b>' + title + '</b><span>' + sub + '</span></summary><div class="more-in">' + inner + '</div></details>'; }
+  document.addEventListener('toggle', function (e) { var mk = e.target && e.target.dataset && e.target.dataset.mk; if (mk) moreOpen[mk] = e.target.open; }, true);
+  // 지금·다음: 지금 하는 시간 블록, 시간이 지난 습관, 다음 일정
+  function nowNextHtml(k, bare) {
+    var now = new Date(), nm = now.getHours() * 60 + now.getMinutes(), rows = [], hh = function (m) { return hmx(m); };
+    var its = planItems(k).filter(function (x) { return !x.done; }).sort(function (a, b) { return a.m0 - b.m0; });
+    var cur = its.filter(function (x) { return x.m0 <= nm && nm < x.m1; }), nxt = its.filter(function (x) { return x.m0 > nm; })[0];
+    var tick = function (it) { return it.t ? '<button type="button" class="tick" data-a="t-tick" data-id="' + it.t.id + '" aria-label="완료로 표시"></button>' : ''; };
+    var nm1 = function (it) { return it.t ? esc(it.t.t) : esc(evLabel(it.e, k)); };
+    cur.slice(0, 2).forEach(function (it) { rows.push('<div class="nowc-r now"><span class="nowc-t">지금</span><div class="nowc-b"><b>' + nm1(it) + '</b><small>' + hh(it.m0) + '–' + hh(it.m1) + ' · 남은 ' + (it.m1 - nm) + '분</small></div>' + tick(it) + '</div>'); });
+    var hb = (habitsOn(k) || []).filter(function (x) { return x.time && !x.done; });
+    hb.filter(function (x) { var m = minOf(x.time); return m <= nm && nm - m <= 180; }).slice(0, 2).forEach(function (x) { rows.push('<div class="nowc-r hab"><span class="nowc-t">습관</span><div class="nowc-b"><b>' + esc(x.name) + '</b><small>' + esc(x.time) + ' · ' + (nm - minOf(x.time)) + '분 지남</small></div><button type="button" class="btn sm" data-a="nav" data-v="routine">열기</button></div>'); });
+    var nh = hb.filter(function (x) { return minOf(x.time) > nm; }).sort(function (a, b) { return minOf(a.time) - minOf(b.time); })[0];
+    var nextRow = null;
+    if (nxt && (!nh || nxt.m0 <= minOf(nh.time))) nextRow = { n: nm1(nxt), m: nxt.m0, h: false };
+    else if (nh) nextRow = { n: esc(nh.name), m: minOf(nh.time), h: true };
+    if (nextRow) rows.push('<div class="nowc-r' + (nextRow.h ? ' hab' : '') + '"><span class="nowc-t">다음</span><div class="nowc-b"><b>' + nextRow.n + '</b><small>' + hh(nextRow.m) + (nextRow.m - nm < 120 ? ' · ' + (nextRow.m - nm) + '분 뒤' : '') + (nextRow.h ? ' · 습관' : '') + '</small></div></div>');
+    if (!rows.length) {
+      var op = tasksOn(k).filter(function (t) { return t.st !== 'moved' && t.st !== 'drop' && !taskDone(t, k); }).sort(function (a, b) { return 'ABC'.indexOf(a.pri) - 'ABC'.indexOf(b.pri); })[0];
+      if (op) rows.push('<div class="nowc-r"><span class="nowc-t">' + (op.pri === 'A' ? '1순위' : '할 일') + '</span><div class="nowc-b"><b>' + esc(op.t) + '</b><small>시간을 정하지 않은 일이에요</small></div><button type="button" class="tick" data-a="t-tick" data-id="' + op.id + '" aria-label="완료로 표시"></button></div>');
+      else if (tasksOn(k).length) rows.push('<div class="nowc-r"><span class="nowc-t">완료</span><div class="nowc-b"><b>오늘 할 일을 모두 끝냈어요</b></div></div>');
+    }
+    if (!rows.length) return '';
+    if (bare) return rows.join('');
+    return '<div class="card nowc" id="nowc" style="--hue:#ff9500"><div class="nowc-h"><span>지금 · 다음</span><span class="mono">' + hmx(nm) + '</span></div>' + rows.join('') + '</div>';
+  }
+  setInterval(function () { var el = document.getElementById('nowc'); if (!el && !(simpleOn && tab === 'today')) return; if (document.hidden || tab !== 'today' || dayK !== todayKey() || !simpleOn) return; if (el) el.outerHTML = nowNextHtml(todayKey()); }, 60000);
+  // 오늘 추천: 어제 못 한 일, 이번 주 목표의 오늘 몫, (자동 넣기를 끈 경우) 기본 일과
+  function carryList(k) { return k === todayKey() ? tasksOn(addDays(k, -1)).filter(function (t) { return !t.st && !taskDone(t, addDays(k, -1)); }) : []; }
+  function rtMissing(k) { var dw = dowOf(k); return state.rtOn ? [] : state.rt.filter(function (r) { return r.days.indexOf(dw) >= 0 && !tasksOn(k).some(function (x) { return x.rt === r.id; }); }); }
+  function recHtml(k) {
+    var cl = carryList(k), sh = shareAddable(k), rm = rtMissing(k), rows = [];
+    var names = function (a, g) { return a.slice(0, 2).map(function (x) { return esc(g(x)); }).join(', ') + (a.length > 2 ? ' 외 ' + (a.length - 2) + '개' : ''); };
+    if (cl.length) rows.push('<div class="rec-r"><div class="rec-b"><b>어제 못 한 일 ' + cl.length + '개</b><small>' + names(cl, function (t) { return t.t; }) + '</small></div><button type="button" class="btn sm" data-a="carry">옮기기</button></div>');
+    if (sh.length) rows.push('<div class="rec-r"><div class="rec-b"><b>이번 주 목표의 오늘 몫 ' + sh.length + '개</b><small>' + names(sh, function (it) { return it.name; }) + '</small></div><button type="button" class="btn sm" data-a="share-all">넣기</button></div>');
+    if (rm.length) rows.push('<div class="rec-r"><div class="rec-b"><b>기본 일과 ' + rm.length + '개</b><small>' + names(rm, function (r) { return r.t; }) + '</small></div><button type="button" class="btn sm" data-a="rt-apply">넣기</button></div>');
+    if (!rows.length) return '';
+    return '<div class="card rec" style="--hue:#007aff"><div class="rec-h"><span>오늘 추천</span>' + (rows.length > 1 ? '<button type="button" class="btn sm primary" data-a="rec-all">모두 넣기</button>' : '') + '</div>' + rows.join('') + '</div>';
   }
   var ttAll = false, TTH = 32;
   function laneUp(items) { // 시간이 겹치면 달력 앱처럼 옆으로 나란히
@@ -1787,7 +1885,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
     var opt = function (k, d) { return '<button type="button" data-a="skin-set" data-v="' + k + '" aria-pressed="' + (cur === k) + '"><i class="sw ' + k + '" aria-hidden="true"></i><b>' + SKIN_N[k] + '</b><small>' + d + '</small></button>'; };
     var pzPart = '<h3 style="margin-top:20px">멈춤 화면</h3><p class="muted" style="margin:4px 2px 0;font-size:13px">바인더를 열 때(또는 다른 앱을 쓰다 돌아올 때) 숨 한 번 쉬고 오늘 할 일을 먼저 보여 줘요. 이 기기에만 적용돼요.</p>' +
       '<div class="pzset"><button type="button" class="btn sm" data-a="pz-toggle" aria-pressed="' + pzCfg.on + '">' + (pzCfg.on ? '켜짐' : '꺼짐') + '</button><span class="muted" style="font-size:13px">다시 보이는 간격</span>' + [1, 3, 10, 30].map(function (m) { return '<button type="button" class="btn sm" data-a="pz-min" data-v="' + m + '" aria-pressed="' + (pzCfg.min === m) + '">' + m + '분</button>'; }).join('') + '</div>' +
-      '<div style="margin-top:10px"><button type="button" class="btn sm" data-a="pz-test">지금 한번 보기</button></div>';
+      '<div class="pzset"><span class="muted" style="font-size:13px">밤 마무리 시작</span>' + [21, 22, 23].map(function (n) { return '<button type="button" class="btn sm" data-a="pz-night" data-v="' + n + '" aria-pressed="' + (pzCfg.night === n) + '">' + n + '시</button>'; }).join('') + '</div><div style="margin-top:10px"><button type="button" class="btn sm" data-a="pz-test">지금 한번 보기</button></div>';
     return '<h3>바인더 모드</h3><div class="skinpick">' + opt('exec', '남색 가죽 표지 · 줄 노트 · 부드러운 명조 제목 · 네모 순위') + opt('casual', '파스텔 표지 · 점 모눈 속지 · 동글동글 제목 · 스티커 순위') + '</div>' +
       '<p class="muted" style="margin:12px 2px 0">이 기기에만 적용돼요. 할 일·목표 기록은 그대로예요.</p>' + pzPart + '<div style="margin-top:14px;text-align:right"><button type="button" class="btn" data-a="sheet-close">닫기</button></div>';
   }
@@ -1795,13 +1893,38 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
   function closeSheet() { $('#sheetRoot').innerHTML = ''; }
 
   /* ---------- 멈춤 화면: 앱을 열 때(또는 다른 앱에서 돌아올 때) 숨 한 번 쉬고 오늘 할 일을 먼저 보여 준다 ---------- */
-  var PZ_KEY = 'binder-pause', PZ_SEEN = 'binder-pause-seen', pzCfg = { on: true, min: 3 }, pzShow = false, pzInit = false, pzLast = '';
-  try { var pz0 = JSON.parse(localStorage.getItem(PZ_KEY) || 'null'); if (pz0) pzCfg = { on: pz0.on !== false, min: [1, 3, 10, 30].indexOf(+pz0.min) >= 0 ? +pz0.min : 3 }; } catch (e) {}
+  var simpleOn = true; try { simpleOn = localStorage.getItem('binder-simple') !== '0'; } catch (e) {}
+  function setSimple(v) { simpleOn = v; try { localStorage.setItem('binder-simple', v ? '1' : '0'); } catch (e) {} }
+  var moreOpen = { tt: false, more: false };
+  var PZ_KEY = 'binder-pause', PZ_SEEN = 'binder-pause-seen', pzCfg = { on: true, min: 3, night: 22 }, pzShow = false, pzInit = false, pzLast = '';
+  try { var pz0 = JSON.parse(localStorage.getItem(PZ_KEY) || 'null'); if (pz0) pzCfg = { on: pz0.on !== false, min: [1, 3, 10, 30].indexOf(+pz0.min) >= 0 ? +pz0.min : 3, night: [21, 22, 23].indexOf(+pz0.night) >= 0 ? +pz0.night : 22 }; } catch (e) {}
   function pzSave() { try { localStorage.setItem(PZ_KEY, JSON.stringify(pzCfg)); } catch (e) {} }
   function pzSeen(set) { try { if (set) { localStorage.setItem(PZ_SEEN, String(Date.now())); return 0; } return +localStorage.getItem(PZ_SEEN) || 0; } catch (e) { return 0; } }
   function pzOpen() { closeSheet(); pzShow = true; dayK = todayKey(); tab = 'today'; render(); }
   function pzCheck() { if (!pzCfg.on || pzShow) return; if (pzSeen() && Date.now() - pzSeen() < pzCfg.min * 60000) return; pzOpen(); }
+  function pzMode() { var hr = new Date().getHours(); return hr >= pzCfg.night || hr < 5 ? 'night' : hr < 11 ? 'morning' : 'day'; }
+  function pzNightHtml() {
+    var k = todayKey(), tm = addDays(k, 1), l = tasksOn(k).filter(function (t) { return t.st !== 'moved' && t.st !== 'drop'; }), st = dayStat(k);
+    var op = l.filter(function (t) { return !taskDone(t, k); }), A = l.filter(function (t) { return t.pri === 'A'; }), Ad = A.filter(function (t) { return taskDone(t, k); }).length;
+    var wrapped = !!state.wrapDone[k], am = actOn(k).reduce(function (sm, b) { return sm + b.m1 - b.m0; }, 0);
+    var hb = (habitsOn(k) || []).filter(function (x) { return !x.done; });
+    var tmN = tasksOn(tm).filter(function (t) { return t.st !== 'moved' && t.st !== 'drop'; }).length, dw = dowOf(tm), rtN = state.rt.filter(function (r) { return r.days.indexOf(dw) >= 0; }).length;
+    var h = '<div class="pz" role="dialog" aria-modal="true" aria-label="하루 마무리"><div class="pz-card"><div class="pz-b" aria-hidden="true"><span>마무리</span></div><h2>' + (wrapped ? '오늘 마무리 완료' : '하루를 마무리해요') + '</h2><p class="pz-s">' + (wrapped ? '푹 쉬어요. 내일 아침에 봐요.' : '3분이면 돼요. 오늘 한 일을 정리하고 내일을 가볍게 만들어요.') + '</p>';
+    h += '<div class="pz-sum"><span><b>' + st.done + '/' + st.n + '</b> 끝낸 일</span>' + (A.length ? '<span><b>' + Ad + '/' + A.length + '</b> 1순위</span>' : '') + (am ? '<span><b>' + durTxt(am) + '</b> 기록</span>' : '') + '</div>';
+    if (!wrapped) {
+      if (op.length) {
+        h += '<div class="pz-sec2">못 끝낸 일 ' + op.length + '개 · 어떻게 할까요?</div><div class="pz-list">' + op.slice(0, 5).map(function (t) { return '<div class="pz-r"><span class="pz-t">' + esc(t.t) + '</span><span class="pz-mv"><button type="button" class="btn sm" data-a="pz-move" data-id="' + t.id + '">내일로</button><button type="button" class="btn sm ghost" data-a="pz-drop" data-id="' + t.id + '">취소</button></span></div>'; }).join('') + (op.length > 5 ? '<div class="pz-more">그 밖에 ' + (op.length - 5) + '개</div>' : '') + '</div>';
+        if (op.length > 1) h += '<button type="button" class="btn pz-sec" data-a="pz-moveall">남은 일 모두 내일로 (' + op.length + '개)</button>';
+      } else if (l.length) h += '<div class="pz-none">오늘 할 일을 모두 끝냈어요. 잘했어요!</div>';
+      if (hb.length) h += '<div class="pz-hab">오늘 못 한 습관: <b>' + hb.slice(0, 4).map(function (x) { return esc(x.name); }).join(', ') + (hb.length > 4 ? ' 외 ' + (hb.length - 4) + '개' : '') + '</b> <button type="button" class="linkbtn" data-a="nav" data-v="routine">열기</button></div>';
+      h += '<div class="pz-sec2">감사한 일 한 줄 ' + ((state.thanks[k] || []).length ? '(' + state.thanks[k].length + '개 적음)' : '') + '</div><form class="pz-form" data-f="pz-thanks"><input type="text" name="t" maxlength="300" placeholder="오늘 감사한 일" autocomplete="off"><button type="submit" class="btn sm">적기</button></form>';
+      h += '<div class="pz-sec2">내일 · 할 일 ' + tmN + '개' + (rtN ? ' (기본 일과 ' + rtN + '개는 아침에 자동으로 들어와요)' : '') + '</div><form class="pz-form" data-f="pz-tmr"><input type="text" name="t" maxlength="120" placeholder="내일 1순위 하나만 적어 둘까요?" autocomplete="off"><button type="submit" class="btn sm">넣기</button></form>';
+      h += '<button type="button" class="btn primary" data-a="pz-wrap">오늘 마무리 완료</button>';
+    } else h += '<button type="button" class="btn primary" data-a="pz-close">닫기</button>';
+    return h + '<button type="button" class="pz-off" data-a="pz-close">나중에 할게요</button></div></div>';
+  }
   function pzHtml() {
+    if (pzMode() === 'night') return pzNightHtml();
     var k = todayKey(), hr = new Date().getHours(), hi = hr < 5 ? '늦은 시간이에요' : hr < 11 ? '좋은 아침이에요' : hr < 18 ? '오후도 힘내요' : '하루를 마무리해요';
     var l = tasksOn(k).filter(function (t) { return t.st !== 'moved' && t.st !== 'drop'; }), st = dayStat(k);
     var op = l.filter(function (t) { return !taskDone(t, k); }).sort(function (a, b) { return 'ABC'.indexOf(a.pri) - 'ABC'.indexOf(b.pri) || (minOf(a.time) < 0 ? 9999 : minOf(a.time)) - (minOf(b.time) < 0 ? 9999 : minOf(b.time)); });
@@ -1814,8 +1937,11 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
       else h += '<button type="button" class="btn primary" data-a="pz-write">오늘 할 일 적으러 가기</button>';
     } else {
       h += '<div class="pz-sum"><span><b>' + st.done + '/' + st.n + '</b> 끝낸 일</span>' + (A.length ? '<span><b>' + Ad + '/' + A.length + '</b> 1순위</span>' : '') + '</div>';
+      var nnr = nowNextHtml(k, true); if (nnr) h += '<div class="pz-now"><div class="nowc" style="margin:0;padding:4px 0">' + nnr + '</div></div>';
+      var recN = carryList(k).length + shareAddable(k).length + rtMissing(k).length;
       if (op.length) h += '<div class="pz-list">' + op.slice(0, 4).map(function (t) { return '<div class="pz-r"><button type="button" class="tick" data-a="t-tick" data-id="' + t.id + '" aria-label="완료로 표시"></button><span class="pz-t"><i class="pri ' + t.pri + '">' + PRI_N[t.pri] + '</i>' + esc(t.t) + '</span>' + (t.time ? '<span class="mono muted">' + esc(t.time) + '</span>' : '') + '</div>'; }).join('') + (op.length > 4 ? '<div class="pz-more">그 밖에 ' + (op.length - 4) + '개</div>' : '') + '</div>';
       else h += '<div class="pz-none">오늘 할 일을 모두 끝냈어요. 잘했어요!</div>';
+      if (recN) h += '<button type="button" class="btn pz-sec" data-a="rec-all" style="margin:0 0 6px">오늘 추천 ' + recN + '개 넣기</button>';
       h += '<button type="button" class="btn primary" data-a="pz-close">바인더 열기</button>';
     }
     return h + '<button type="button" class="pz-off" data-a="pz-off">이 화면 끄기</button></div></div>';
@@ -1823,7 +1949,7 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
   function paintPz() {
     var r = $('#pzRoot'); if (!r) return;
     if (!pzShow) { if (r.innerHTML) { r.innerHTML = ''; pzLast = ''; } return; }
-    var hh = pzHtml(); if (hh !== pzLast) { pzLast = hh; r.innerHTML = hh; }
+    var hh = pzHtml(); if (hh !== pzLast) { var first = !r.innerHTML; pzLast = hh; r.innerHTML = first ? hh.replace('class="pz"', 'class="pz pz-in"') : hh; }
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') pzSeen(true); else if (synced) pzCheck(); });
   window.addEventListener('pagehide', function () { pzSeen(true); });
@@ -1985,6 +2111,19 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
       case 'kr-row-add': { var kl = document.getElementById('krList'); if (kl) { kl.insertAdjacentHTML('beforeend', krRow(null)); var ins = kl.querySelectorAll('[name=krt]'); ins[ins.length - 1].focus(); } return; }
       case 'kr-row-del': { var row = el.closest('.krrow'); if (row) row.remove(); return; }
       case 'kr-inc': case 'kr-dec': { g = goalById(id); if (!g) return; var kk = g.krs.filter(function (x) { return x.id === el.dataset.k; })[0]; if (!kk) return; kk.cnt = Math.max(0, num(kk.cnt) + (a === 'kr-inc' ? 1 : -1)); commit(); return; }
+      case 'simple-toggle': setSimple(!simpleOn); render(); window.scrollTo(0, 0); return;
+      case 'rec-all': {
+        var yd2 = addDays(dayK, -1), cn = 0; carryList(dayK).forEach(function (x) { moveTask(yd2, x.id, dayK); cn++; });
+        var sn2 = 0; shareAddable(dayK).forEach(function (it) { if (shareToday(it)) sn2++; });
+        var rn2 = rtMissing(dayK).length ? applyRt(dayK) : 0;
+        if (cn + sn2 + rn2) { pruneTasks(); commit(); toast('추천 ' + (cn + sn2 + rn2) + '개를 오늘 할 일에 넣었어요.'); } else toast('넣을 추천이 없어요.');
+        return;
+      }
+      case 'pz-move': { var mt = findTask(todayKey(), id); if (mt) { moveTask(todayKey(), id, addDays(todayKey(), 1)); commit(); } return; }
+      case 'pz-drop': { var dt2 = findTask(todayKey(), id); if (dt2) { dt2.st = 'drop'; credit(dt2); commit(); } return; }
+      case 'pz-moveall': { var mn = 0, tk = todayKey(); tasksOn(tk).filter(function (x) { return !x.st && !taskDone(x, tk); }).forEach(function (x) { moveTask(tk, x.id, addDays(tk, 1)); mn++; }); if (mn) { pruneTasks(); commit(); toast(mn + '개를 내일로 옮겼어요.'); } return; }
+      case 'pz-wrap': state.wrapDone[todayKey()] = 1; pzShow = false; pzSeen(true); commit(); toast('수고했어요. 푹 쉬어요.'); return;
+      case 'pz-night': pzCfg.night = +v; pzSave(); openSheet(skinSheet()); return;
       case 'pz-close': pzShow = false; pzSeen(true); paintPz(); window.scrollTo(0, 0); return;
       case 'pz-off': pzCfg.on = false; pzSave(); pzShow = false; pzSeen(true); paintPz(); toast('멈춤 화면을 껐어요. 🎨 버튼에서 다시 켤 수 있어요.'); return;
       case 'pz-write': pzShow = false; pzSeen(true); paintPz(); window.scrollTo(0, 0); setTimeout(function () { var ti = document.getElementById('taskIn'); if (ti) ti.focus(); }, 60); return;
@@ -2080,6 +2219,8 @@ html[data-ios] .app > nav.tabs { position: sticky; top: 6px; z-index: 30; backgr
       } else { var nm0 = slotStart(0); addAct(ad, { t: atx, m0: nm0, m1: nm0 + adur, cat: val('cat') }); }
       pruneTasks(); closeSheet(); commit(); return;
     }
+    if (k === 'pz-thanks') { var ptx = val('t'); if (!ptx) { toast('감사한 일을 적어 주세요.'); return; } (state.thanks[todayKey()] = state.thanks[todayKey()] || []).push({ id: uid(), to: '', t: ptx.slice(0, 300), back: '' }); commit(); toast('감사 노트에 적었어요.'); return; }
+    if (k === 'pz-tmr') { var ttx = val('t'); if (!ttx) { toast('내일 할 일을 적어 주세요.'); return; } addTask(addDays(todayKey(), 1), { t: ttx, area: lastArea, pri: 'A' }); pruneTasks(); commit(); toast('내일 1순위로 넣었어요.'); return; }
     if (k === 'rt-add') {
       var rtx = val('t'); if (!rtx) return; lastArea = val('area') || lastArea; saveUi();
       var nr2 = normRt({ id: uid(), t: rtx, area: lastArea, pri: val('pri') || 'B', time: val('time') ? hmx(+val('time')) : '', dur: val('dur'), days: fd.getAll('d') });

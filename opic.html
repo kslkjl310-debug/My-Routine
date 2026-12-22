@@ -27,9 +27,30 @@
     var docs = (s.docs || []).map(docSnap);
     return { docs: docs, size: docs.length, empty: !docs.length, metadata: s.metadata || {}, docChanges: function () { return []; } };
   }
+  /* "표현 복습" 탭 안에 들어 있는 답답노트 화면의 요청을 허브로 전달하고 답을 돌려준다.
+     (안쪽 화면은 부모인 이 화면에게만 말을 걸 수 있어서, 번호만 바꿔 대신 말해 주는 중계 역할이에요) */
+  var relays = {}, relaySub = {};
+  window.addEventListener('message', function (e) {
+    var w = window.__dapFrame && window.__dapFrame.contentWindow;
+    if (!w || e.source !== w) return;
+    var m = e.data; if (!m || !m.__hub) return;
+    var out = {}; for (var k in m) out[k] = m[k];
+    if (m.unsub) { var ru = relaySub[m.unsub]; if (!ru) return; delete relaySub[m.unsub]; delete relays[ru]; out.unsub = ru; }
+    else if (m.sub) { var rs = ++seq; relays[rs] = { sub: m.sub }; relaySub[m.sub] = rs; out.sub = rs; }
+    else if (m.report) { out.report = { date: m.report.date, value: m.report.value, planKm: m.report.planKm, planKind: m.report.planKind, as: 'dapdap' }; }
+    else if (m.id != null) { var rc = ++seq; relays[rc] = { id: m.id }; out.id = rc; }
+    P.postMessage(out, '*');
+  });
   window.addEventListener('message', function (e) {
     if (e.source !== P) return;
     var m = e.data; if (!m || !m.__hubr) return;
+    var rl = m.sub ? relays[m.sub] : (m.id != null ? relays[m.id] : null);
+    if (rl) {
+      var w2 = window.__dapFrame && window.__dapFrame.contentWindow, o2 = {}; for (var k2 in m) o2[k2] = m[k2];
+      if (rl.sub != null) o2.sub = rl.sub; else { o2.id = rl.id; delete relays[m.id]; }
+      if (w2) { try { w2.postMessage(o2, '*'); } catch (x) {} }
+      return;
+    }
     if (m.sub) { var s = subs[m.sub]; if (!s) return; if (m.err) { if (s.err) s.err(m.err); } else s.next(wrap(m.snap)); return; }
     var p = pending[m.id]; if (!p) return; delete pending[m.id];
     if (m.err) p.rej(m.err); else p.res(m.val);

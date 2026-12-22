@@ -61,3 +61,4 @@
 - Claude는 Cloudflare 서버 함수(`dapdapnote/server/worker.js`, 이 폴더는 GitHub에 안 올라감)가 키를 갖고 대신 부른다. 모델은 Haiku 5.5. 허브는 도구마다 허용 작업을 제한한다(`index.html`의 `SAMPLE_OPS`, 서버도 같은 목록만 받는다). 작업: english, feedback, opicfb, translate, dict, quota.
 - **예산 잠금**: KV `USAGE`에 하루 호출 수와 월 비용을 쌓는다. 하루 40회(`DAY_CALLS`), 한 달 0.38달러(`MONTH_BUDGET_USD`) — `wrangler.toml [vars]`에서 바꾸고 서버 폴더에서 `npx wrangler deploy`. 저장소(KV)가 없으면 호출하지 않는다. 번역·사전은 무료 서비스가 먼저, 실패할 때만 Claude.
 - 주의: 저장소 루트에서 `wrangler`를 실행하지 말 것(루트를 정적 사이트로 배포하려는 설정 파일을 만들려 한다). 서버 배포는 `dapdapnote/server` 안에서만.
+- (v12.1) "표현 복습" 탭은 `dapdap.html`을 `<iframe id="rv-frame">`으로 그대로 넣는다(디자인·기능 100% 원본). 안쪽 화면의 허브 요청은 `opic.html` 맨 위 브리지가 번호만 바꿔 허브로 전달하고(`window.__dapFrame`), 활동 보고에는 `as: 'dapdap'`를 붙인다. `dapdap.html`을 고치면 그대로 반영된다. 허브 밖(단독 실행)에서는 간단 복습 화면(`renderReviewLite`)이 대신 열린다.

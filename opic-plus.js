@@ -397,10 +397,22 @@
     box.querySelectorAll("[data-re]").forEach(function (b) { b.onclick = function () { var x = R.items.find(function (i) { return i.id === b.dataset.re; }); var due = plus(R.iv[0] || 1); capDb.doc(notePath() + "/" + x.id).update({ step: 0, due: due, done: false }).then(function () { Object.assign(x, { step: 0, due: due, done: false }); R.msg = "처음부터 다시 외워요."; reportReview(); renderReview(); }); }; });
     box.querySelectorAll("[data-del]").forEach(function (b) { b.onclick = function () { var x = R.items.find(function (i) { return i.id === b.dataset.del; }); if (!confirm("'" + (x.ko || x.en) + "' 노트를 지울까요? 되돌릴 수 없어요.")) return; capDb.doc(notePath() + "/" + x.id).delete().then(function () { R.items = R.items.filter(function (i) { return i.id !== x.id; }); if (R.cur === x.id) R.cur = null; R.msg = "지웠어요."; reportReview(); renderReview(); }); }; });
   }
+  /* 표현 복습 = 원래 답답노트 화면 그대로(노트북 디자인, 권별 표지, 랜덤 테스트 등). 허브 안에서만 열려요. */
   function renderReview() {
     var box = el("tab-review"); if (!box) return;
+    var embedded = window.parent !== window;
+    if (!hasDb() || !embedded) return renderReviewLite();
+    var fr = el("rv-frame");
+    if (!fr) {
+      box.innerHTML = '<iframe id="rv-frame" src="dapdap.html" title="답답노트" style="width:100%;border:0;border-radius:12px;display:block"></iframe>';
+      fr = el("rv-frame"); window.__dapFrame = fr;
+    }
+    fr.style.height = Math.max(620, window.innerHeight - 70) + "px";
+  }
+  function renderReviewLite() {
+    var box = el("tab-review"); if (!box) return;
     if (!hasDb()) { box.innerHTML = '<div class="card"><h2>표현 복습</h2><div class="ox-sub">허브에 로그인해서 열면 답답노트의 표현을 여기서 복습할 수 있어요. (모의고사 피드백의 표현도 📝 담기로 들어와요)</div></div>'; return; }
-    if (!R.loaded) { box.innerHTML = '<div class="card"><div class="ox-sub">노트를 불러오는 중…</div></div>'; loadReview().then(function () { if (curTab === "review") renderReview(); }); return; }
+    if (!R.loaded) { box.innerHTML = '<div class="card"><div class="ox-sub">노트를 불러오는 중…</div></div>'; loadReview().then(function () { if (curTab === "review") renderReviewLite(); }); return; }
     var L = dueList(), x = L.find(function (i) { return i.id === R.cur; }) || L[0];
     if (x) R.cur = x.id;
     var total = R.items.filter(function (i) { return !i.done; }).length, mastered = R.items.filter(function (i) { return i.done; }).length;
@@ -456,7 +468,7 @@
   function onTab(t) {
     curTab = t;
     if (t !== "exam") stopRec();
-    if (t === "today") { renderToday(); if (!X.loaded) loadSessions().then(function () { if (curTab === "today") renderToday(); }); }
+    if (t === "today") { if (hasDb()) { R.loaded = false; R.loading = false; } renderToday(); if (!X.loaded) loadSessions().then(function () { if (curTab === "today") renderToday(); }); }
     if (t === "exam") renderExam();
     if (t === "review") { R.msg = ""; renderReview(); }
   }

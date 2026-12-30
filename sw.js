@@ -33,3 +33,33 @@ self.addEventListener('fetch', (e) => {
       .catch(() => caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('index.html') : Response.error())))
   );
 });
+
+/* ---------- "3P 바인더 점검" 푸시 알림 ----------
+   서버(Cloudflare)가 정각에 내용 없는 푸시를 보내면 여기서 시각을 보고 문구를 고른다. 푸시를 받으면 반드시 알림을 띄워야 한다. */
+const CHECK_TEXT = {
+  8: '오늘 1순위 할 일과 아침 습관을 확인해요. 지금 시작하세요.',
+  11: '오전 할 일 진행을 확인해요. 못 한 습관이 있으면 지금 체크해요.',
+  12: '오전에 계획대로 했는지 보고, 오후 할 일을 확인해요.',
+  13: '점심 뒤 오후를 시작해요. 지금 할 일과 습관을 확인해요.',
+  16: '오후 할 일 진행을 확인해요. 못 한 습관이 있으면 지금 체크해요.',
+  17: '1순위 할 일을 끝냈는지 확인해요. 못 끝냈으면 지금 시간을 잡아요.',
+  18: '남은 할 일과 습관을 확인하고, 저녁 계획을 정해요.',
+  19: '저녁 습관과 남은 할 일을 확인해요.',
+  21: '오늘 못 한 습관을 마저 체크하고, 내일 할 일을 미리 봐요.',
+  22: '하루 마무리를 준비해요. 남은 습관을 체크하고 못 끝낸 일을 정리해요.'
+};
+self.addEventListener('push', (e) => {
+  const h = new Date().getHours();
+  const body = CHECK_TEXT[h] || '지금 할 일과 습관을 확인해요. 바인더 "지금 · 다음"을 봐요.';
+  e.waitUntil(self.registration.showNotification('3P 바인더 · ' + h + '시 점검', {
+    body, icon: 'icon-192.png', badge: 'icon-192.png', tag: '3p-check', renotify: true, data: { url: './' }
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const target = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if (c.url.startsWith(self.registration.scope) && 'focus' in c) return c.focus(); }
+    return self.clients.openWindow(target);
+  }));
+});

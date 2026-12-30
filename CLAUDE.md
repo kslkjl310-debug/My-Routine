@@ -62,3 +62,8 @@
 - **예산 잠금**: KV `USAGE`에 하루 호출 수와 월 비용을 쌓는다. 하루 40회(`DAY_CALLS`), 한 달 0.38달러(`MONTH_BUDGET_USD`) — `wrangler.toml [vars]`에서 바꾸고 서버 폴더에서 `npx wrangler deploy`. 저장소(KV)가 없으면 호출하지 않는다. 번역·사전은 무료 서비스가 먼저, 실패할 때만 Claude.
 - 주의: 저장소 루트에서 `wrangler`를 실행하지 말 것(루트를 정적 사이트로 배포하려는 설정 파일을 만들려 한다). 서버 배포는 `dapdapnote/server` 안에서만.
 - (v12.1) "표현 복습" 탭은 `dapdap.html`을 `<iframe id="rv-frame">`으로 그대로 넣는다(디자인·기능 100% 원본). 안쪽 화면의 허브 요청은 `opic.html` 맨 위 브리지가 번호만 바꿔 허브로 전달하고(`window.__dapFrame`), 활동 보고에는 `as: 'dapdap'`를 붙인다. `dapdap.html`을 고치면 그대로 반영된다. 허브 밖(단독 실행)에서는 간단 복습 화면(`renderReviewLite`)이 대신 열린다.
+
+## 점검 알림 · 푸시 (v12.2)
+- 허브 "앱" 탭 맨 아래 "점검 알림 (매시간 정각)"을 켜면 이 기기가 서버에 등록된다(`index.html`의 `toggleNoti`). 서버는 Cloudflare 서버 함수(`dapdapnote/server/worker.js`)의 cron이 한국 8~22시 정각에 **내용 없는 Web Push**를 보내고, 알림 문구는 `sw.js`의 `push` 처리기가 시각(`CHECK_TEXT`)을 보고 고른다. 문구를 바꾸려면 `sw.js`만 고치면 된다.
+- 시간대는 `wrangler.toml`의 `PUSH_START`/`PUSH_END`와 `[triggers] crons`(UTC)를 같이 바꾸고 서버 폴더에서 `npx wrangler deploy`. 기기 주소는 KV `USAGE`의 `push:` 키(최대 5대), VAPID 개인키는 비밀 설정 `VAPID_PRIVATE`(공개키는 `ai-config.js`의 `PUSH_PUBLIC_KEY`). 푸시 작업(pushsub·pushunsub·pushtest·pushstatus)은 Claude를 부르지 않아 예산 장부와 무관하고, 허브만 쓴다(`SAMPLE_OPS`에 없음).
+- 폰의 배터리 설정에서 Chrome이 "잠자는 앱"이면 알림이 늦거나 안 올 수 있다. 시험은 "시험 알림 보내기"로.

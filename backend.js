@@ -153,7 +153,12 @@
       opicfb: function (o) { return ask({ op: 'opicfb', q: o.q, a: o.a, topic: o.topic, role: o.role, target: o.target }); },
       translate: function (o) { return ask({ op: 'translate', en: o.en }); },
       dict: function (o) { return ask({ op: 'dict', words: o.words }); },
-      quota: function () { return ask({ op: 'quota' }); }
+      quota: function () { return ask({ op: 'quota' }); },
+      /* 3P 바인더 점검 푸시 알림(허브가 직접 씀 — 도구 화면에는 열어 두지 않음) */
+      pushstatus: function (ep) { return ask({ op: 'pushstatus', endpoint: ep }); },
+      pushsub: function (ep) { return ask({ op: 'pushsub', endpoint: ep }); },
+      pushunsub: function (ep) { return ask({ op: 'pushunsub', endpoint: ep }); },
+      pushtest: function () { return ask({ op: 'pushtest' }); }
     };
   }
 
